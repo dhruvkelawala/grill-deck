@@ -1,0 +1,30 @@
+{
+  "name": "grill-deck",
+  "version": "0.5.0",
+  "description": "An MCP App and agent skill that turns design grilling rounds into a keyboard-first card deck.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "grill-deck": "./server.mjs"
+  },
+  "files": [
+    "server.mjs",
+    "deck.html",
+    "skills",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node tests/round.test.mjs && node tests/deck.test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/client": "^2.4.0",
+    "@modelcontextprotocol/ext-apps": "^2.0.4",
+    "@modelcontextprotocol/server": "^2.4.0",
+    "zod": "^4.6.7"
+  }
+}
