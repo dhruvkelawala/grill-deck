@@ -50,6 +50,14 @@ const listOk = await call({ round: { id: "r", title: "t", cards: [c({ k: "look" 
 assert.equal(listOk.isError ?? false, false, JSON.stringify(listOk.content));
 assert.equal(typeof listOk.structuredContent.shownAt, "number");
 ok("a when-list, a parked answer and shownAt are accepted");
+const withPlan = await call({ round: { id: "r", title: "t", cards: [c({ k: "look", p: ["Use A everywhere", "Use B everywhere"] })] } });
+assert.equal(withPlan.isError ?? false, false, JSON.stringify(withPlan.content));
+ok("plan sentences, one per option, are accepted");
+await refused("plan sentences that do not match the options", { round: { id: "r", title: "t", cards: [c({ p: ["Only one"] })] } });
+const mine = await call({ round: { id: "r", title: "t", cards: [c(), c({ id: "b" })] }, answers: { a: { c: 2, o: "Other", own: "Use C" }, b: { c: 2, o: "Other" } } });
+assert.equal(mine.isError ?? false, false, JSON.stringify(mine.content));
+assert.match(mine.structuredContent.next, /no longer match the round: b\./);
+ok("a saved own answer is kept, and one without its text is dropped");
 await refused("question too long", { round: { id: "r", title: "t", cards: [c({ q: "x".repeat(300) })] } });
 
 const { contents } = await client.readResource({ uri: tool._meta.ui.resourceUri });
@@ -65,6 +73,8 @@ assert.match(asList.content[0].text, /cannot show the deck/);
 const resumed = await plain.callTool({ name: "grill_round", arguments: { round: good, answers: { stack: { c: 1, o: "Change one layer", note: "StyleX" }, access: { c: 0, o: "Tailscale only", ask: "Who signs off?" } } } });
 assert.match(resumed.content[0].text, /Already answered: option 2 \(note: StyleX\)/);
 assert.match(resumed.content[0].text, /Parked earlier with the question: Who signs off\?/);
+const resumedOwn = await plain.callTool({ name: "grill_round", arguments: { round: good, answers: { stack: { c: 2, o: "Other", own: "Svelte" } } } });
+assert.match(resumedOwn.content[0].text, /Already answered: their own answer "Svelte"/);
 ok("the text list keeps answers and parked questions from an earlier deck");
 assert.match(asList.content[0].text, /1\. \[stack\] Lock the frontend stack\?/);
 assert.ok(!/on screen with/.test(asList.content[0].text));

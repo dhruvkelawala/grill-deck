@@ -27,8 +27,9 @@ Craft sharp cards:
 - **Honest triage (`k`):**
   - `you`: hard to reverse, taste or product feel, or anything touching access, security, data, or money.
   - `look`: adds meaningful work, close call, or any card that other cards depend on via `when`.
-  - `safe`: genuinely cheap to change after building, and nothing else. Only `safe` cards can be batch-accepted from the YOLO list — when in doubt, use `look`.
+  - `safe`: genuinely cheap to change after building, and nothing else. Only `safe` cards can be batch-accepted from the easy-ones list — when in doubt, use `look`.
   - Explain the category in a few words in `t` (for example `"one-way schema change"` or `"easy UI tweak"`).
+- **Plan lines (`p`):** Give one short sentence per option that states the decision as it would read in a spec, e.g. `"Build the frontend in Solid with Vite"`. The deck shows the chosen one as a line of the plan taking shape. Without `p`, the line is the area label and the option label.
 - **Visual mockups (`m`):** For UI or layout decisions where shape matters, pass one built-in mockup per option (`full`, `sheet`, `inline`, `list`, `grid`, `split`, `tabs`, `modal`).
 
 ## 3. Handle chat follow-ups, mid-round questions, and resumes
@@ -38,7 +39,8 @@ Craft sharp cards:
 - **Resuming a round (`Resume saved progress`):** When the user asks to reopen or resume a round (for example after switching threads), immediately call `grill_round` again with the same `round` and the `answers` from the latest draft snapshot in model context, then end your turn.
 - **Parked cards (`Park for end`):** When the round ends with parked questions, answer each concisely in chat first, then carry those cards into the next round.
 - **Notes:** Treat any user note on a card as a binding constraint or refinement on that choice.
-- **YOLO-ticked cards:** Cards batch-accepted in YOLO got lighter scrutiny than cards answered individually. If a later decision raises the stakes of a YOLO-accepted card, surface it again instead of treating it as deeply deliberated.
+- **Their own answers:** The user can write their own answer instead of picking an option. Treat it as a proposal: check it against the codebase and what is already settled. If it holds, adopt it. If it does not, say why in chat and ask that card again in the next round.
+- **Cards accepted from the easy-ones list:** Cards ticked in the list got lighter scrutiny than cards answered individually. If a later decision raises the stakes of a card accepted that way, surface it again instead of treating it as deeply deliberated.
 
 ## 4. Converge before acting
 
