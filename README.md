@@ -45,15 +45,22 @@ Start a new thread and invoke `/grilling-deck` (or ask your agent to grill a pla
 
 ## Using the deck
 
-- Click the deck once to focus it for keyboard controls.
+Cards are grouped under **Needs you**, **Worth a look** and **Wave through**, and a follow-up sits right under the card that opens it. Each answer you accept becomes a line of the plan, so you watch the decisions add up as you go.
+
 - **`Enter`** accepts the highlighted pick (the agent's recommendation is first).
 - **`1`–`4`** picks another option.
-- **`N`** attaches a note to the current card.
-- **`?`** asks the agent about the current card — press **`Enter`** (`Ask agent now`) to send the question to chat immediately (preserving your progress so the agent can answer and reopen the deck), or click **`Park for end`** to bundle questions with your final answers.
-- **`←`** goes back to the previous card. You can also flick/drag a card right to accept.
-- **Switching threads:** if your host unmounts the deck while you switch away, click **`Resume saved progress`** when you return to reopen the round where you left off.
-- **`YOLO`** opens a batch checklist of `safe` (cheap-to-change) cards only — tick what you agree with and hold to accept.
-- **`Send to agent`** posts all settled answers back to the thread as a single message.
+- **`O`**, or the number after the last option, opens **Your own answer**: write what you want instead. The agent treats it as a proposal and checks it.
+- **`N`** opens a note on your answer. **`?`** opens the same box with **needs a reply** switched on: press **`Enter`** (**Ask agent now**) to send the question to chat straight away, keeping your progress so the agent can answer and reopen the deck, or click **Park for end instead** to send it with your final answers.
+- **`←`** goes back to the previous card. Click any line to reopen it.
+- **Switching threads:** if your host unmounts the deck while you are away, click **Resume saved progress** when you come back to reopen the round where you left off.
+- **Accept easy ones** opens a checklist of `safe` (cheap-to-change) cards only. Tick what you agree with and hold to accept.
+- **Send to agent** posts all settled answers back to the thread as a single message.
+
+## Layouts
+
+**List** shows every card with the current one open; answered cards collapse into plan lines. **Card** shows one card at a time with the plan growing underneath. Switch with the List / Card control or **`L`**; the deck remembers your choice where the host allows it, and the answers say which layout was used. The filters at the top (**All**, **Needs you**, **Worth a look**, **Wave through**) narrow the round to one type; once those cards are done, the deck goes back to all of them.
+
+To preview locally, open `deck.html?layout=single` (add `&theme=light` for the light theme).
 
 ## Preview the UI locally
 

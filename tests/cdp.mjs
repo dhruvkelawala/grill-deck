@@ -34,7 +34,7 @@ export async function open() {
   };
   const goto = async (url) => { events.length = 0; await send('Page.navigate', { url }); for (let i = 0; i < 50; i++) { await sleep(100); if (events.some((e) => e.method === 'Page.loadEventFired')) break; } await sleep(150); };
   const key = async (k, opts = {}) => {
-    const map = { Enter: { code: 'Enter', vk: 13, text: '\r' }, ArrowLeft: { code: 'ArrowLeft', vk: 37 }, ArrowRight: { code: 'ArrowRight', vk: 39 } };
+    const map = { Enter: { code: 'Enter', vk: 13, text: '\r' }, ArrowLeft: { code: 'ArrowLeft', vk: 37 }, ArrowRight: { code: 'ArrowRight', vk: 39 }, Escape: { code: 'Escape', vk: 27 } };
     const m = map[k] || { code: 'Key' + k.toUpperCase(), vk: k.toUpperCase().charCodeAt(0), text: k };
     await send('Input.dispatchKeyEvent', { type: m.text ? 'keyDown' : 'rawKeyDown', key: k, code: m.code, windowsVirtualKeyCode: m.vk, text: m.text, autoRepeat: !!opts.repeat });
     await send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code: m.code, windowsVirtualKeyCode: m.vk });

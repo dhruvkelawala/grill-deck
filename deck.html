@@ -5,255 +5,245 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Grill deck</title>
 <style>
-  @property --glow { syntax: "<color>"; inherits: true; initial-value: transparent; }
-  :root {
-    --fg: var(--foreground, var(--color-text-primary, #f1f1f4));
-    --bg: var(--background, var(--color-background-primary, #0c0c10));
-    --dim: var(--muted-foreground, var(--color-text-secondary, #9b9ba8));
-    --paper: var(--card, var(--color-background-secondary, #17171d));
-    --main: var(--primary, var(--color-text-info, #7c8cff));
-    --main-fg: var(--primary-foreground, #0b0b10);
-    --r: var(--radius, var(--border-radius-lg, var(--border-radius-md, 12px)));
-    --k-you: var(--warning, #f5a742);
-    --k-look: var(--info, #5aa9ff);
-    --k-safe: var(--success, #3ecf8e);
-    --k-ask: #a78bfa;
-    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-    --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
-    --tint: color-mix(in oklab, var(--fg) 6%, transparent);
-    --tint-2: color-mix(in oklab, var(--fg) 10%, transparent);
-  }
+  /* One look in dark and light. The host's theme picks which; standalone, the system does. */
+  :root { color-scheme: dark;
+    --ease-out: cubic-bezier(.23, 1, .32, 1); --ease-spring: cubic-bezier(.34, 1.45, .64, 1);
+    --font: var(--font-sans, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif); --mono: var(--font-mono, ui-monospace, "SF Mono", Menlo, monospace);
+    --ink: #f6f6f2; --dim: #a9a9b4; --line: #2c2d36; --surface: #1d1e26; --ground: #121318; --accent: #d8ff3c; --on-accent: #10120a;
+    --you: #ff8a4c; --look: #7fb2ff; --safe: #d8ff3c; --ask: #c7a6ff; --r: 14px;
+    --card-bg: #2f3cff; --card-ink: #fff; --card-dim: rgba(255, 255, 255, .74);
+    --opt-bg: rgba(255, 255, 255, .1); --opt-hover: rgba(255, 255, 255, .16); --sel-bg: #d8ff3c; --sel-ink: #10120a; --sel-ring: #d8ff3c;
+    --pick: #d8ff3c; --go: #d8ff3c; --go-ink: #10120a; }
+  @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { color-scheme: light; --ink: #121318; --dim: #5f5f6b; --line: #dcdcd6; --surface: #ececE6; --ground: #f5f5f0; --accent: #2f3cff; --on-accent: #fff; --you: #d4541b; --look: #2f3cff; --safe: #3f8f12; --ask: #6f45d0; --go: #121318; --go-ink: #d8ff3c; } }
+  :root[data-theme="light"] { color-scheme: light; --ink: #121318; --dim: #5f5f6b; --line: #dcdcd6; --surface: #ececE6; --ground: #f5f5f0; --accent: #2f3cff; --on-accent: #fff; --you: #d4541b; --look: #2f3cff; --safe: #3f8f12; --ask: #6f45d0; --go: #121318; --go-ink: #d8ff3c; }
+
+  /* ---------- base ---------- */
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif); color: var(--fg); font-size: 14px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
-  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; -webkit-tap-highlight-color: transparent; }
-  button:focus-visible, textarea:focus-visible { outline: 2px solid var(--main); outline-offset: 2px; }
+  body { margin: 0; font-family: var(--font); color: var(--ink); font-size: 14px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+  ::selection { background: color-mix(in oklab, var(--accent) 35%, transparent); }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 0; background: none; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   svg { display: block; }
-  .k-you { --k: var(--k-you); } .k-look { --k: var(--k-look); } .k-safe { --k: var(--k-safe); } .k-all { --k: var(--fg); }
+  .k-you { --k: var(--you); } .k-look { --k: var(--look); } .k-safe { --k: var(--safe); }
+  .gd { position: relative; outline: none; padding: 20px; border-radius: 18px; background: var(--ground); }
+  .noanim, .noanim * { transition: none !important; animation: none !important; }
 
-  /* stage */
-  .gd { position: relative; isolation: isolate; overflow: hidden; outline: none; border-radius: var(--r); padding: 16px;
-    background: radial-gradient(85% 62% at 50% -6%, color-mix(in oklab, var(--glow) 24%, transparent), transparent 72%), color-mix(in oklab, var(--paper) 55%, var(--bg));
-    box-shadow: inset 0 0 0 1px var(--tint); transition: --glow .6s ease; }
-  .gd::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: .55;
-    background-image: radial-gradient(color-mix(in oklab, var(--fg) 16%, transparent) 1px, transparent 1.2px); background-size: 18px 18px;
-    -webkit-mask-image: linear-gradient(#000, transparent 62%); mask-image: linear-gradient(#000, transparent 62%); }
+  .hd { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+  .hd .t { min-width: 0; font-weight: 650; font-size: 15px; letter-spacing: -.01em; }
+  .hd .t small { display: block; color: var(--dim); font-weight: 450; font-size: 13px; letter-spacing: 0; }
+  .hd .c { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .hd .c b { font-size: 34px; font-weight: 800; letter-spacing: -.02em; color: var(--accent); line-height: 1; }
+  .hd .c span { color: var(--dim); font-size: 13px; }
+  .hd .c small { display: block; color: var(--dim); font-size: 12px; }
 
-  .hd { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .hd .t { font-weight: 650; font-size: 14px; letter-spacing: -.005em; }
-  .hd .t small { display: block; font-weight: 450; font-size: 12px; color: var(--dim); letter-spacing: 0; }
-  .hd .c { text-align: right; font-variant-numeric: tabular-nums; }
-  .hd .c b { font-size: 22px; font-weight: 700; letter-spacing: -.02em; line-height: 1; }
-  .hd .c span { color: var(--dim); font-size: 12px; margin-left: 4px; }
-  .hd .c small { display: block; color: var(--dim); font-size: 12px; font-family: var(--font-mono, ui-monospace, monospace); }
+  .filters { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 16px; }
+  .filters button { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border-radius: 8px; color: var(--dim); font-weight: 600; font-size: 13px; box-shadow: inset 0 0 0 1px var(--line); transition: background-color .15s ease, color .15s ease, box-shadow .15s ease; }
+  .filters svg { width: 10px; height: 10px; color: var(--k); }
+  .filters em { font-style: normal; font-weight: 500; font-variant-numeric: tabular-nums; opacity: .75; }
+  .filters button[aria-pressed="true"] { background: var(--ink); color: var(--ground); box-shadow: none; }
+  .filters button:disabled { opacity: .35; cursor: default; }
+  .pip.away { opacity: .25; }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0 16px; min-height: 30px; }
+  .meter { display: flex; gap: 10px; flex: 1; min-width: 0; }
+  .seg { display: flex; gap: 3px; flex: var(--n) 1 0; min-width: 0; }
+  .pip { position: relative; flex: 1; height: 6px; border-radius: 3px; background: color-mix(in oklab, var(--k) 22%, transparent); transition: background-color .2s ease, transform .2s var(--ease-out); }
+  .pip::before { content: ""; position: absolute; inset: -8px 0; }
+  .pip.done { background: var(--k); } .pip.parked { background: var(--ask); } .pip.now { transform: scaleY(1.9); background: var(--ink); }
+  .pip.off { opacity: .2; } .pip:disabled { cursor: default; }
+  .bar .r { display: flex; gap: 6px; margin-left: auto; }
+  .gb { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px; border-radius: 8px; color: var(--dim); font-weight: 550; font-size: 13px; transition: transform .14s var(--ease-out), background-color .15s ease, color .15s ease; }
+  .gb svg { width: 14px; height: 14px; }
+  .gb em { font-style: normal; font-variant-numeric: tabular-nums; opacity: .75; }
+  .gb:active { transform: scale(.97); }
+  .gb:disabled { opacity: .35; cursor: default; }
+  .gb[hidden] { display: none; }
+  .gb.easy { color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+  .lay { display: inline-flex; padding: 3px; border-radius: 9px; box-shadow: inset 0 0 0 1px var(--line); }
+  .lay button { height: 26px; padding: 0 10px; border-radius: 6px; color: var(--dim); font-weight: 600; font-size: 12.5px; transition: background-color .15s ease, color .15s ease; }
+  .lay button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+  .gb.easy svg { color: var(--safe); }
 
-  .tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
-  .seg { position: relative; display: inline-flex; padding: 3px; border-radius: 999px; background: var(--tint); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
-  .seg button, .seg .hl span { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 550; white-space: nowrap; color: var(--dim); }
-  .seg i { width: 7px; height: 7px; border-radius: 50%; background: var(--k); }
-  .seg b { font-weight: 500; font-variant-numeric: tabular-nums; opacity: .7; }
-  .seg button { transition: transform .14s var(--ease-out); }
-  .seg button:active { transform: scale(.96); }
-  .seg button:disabled { opacity: .45; cursor: default; }
-  .seg .hl { position: absolute; inset: 3px; display: inline-flex; pointer-events: none; border-radius: 999px; background: var(--paper); box-shadow: 0 1px 2px rgba(0,0,0,.25), inset 0 0 0 1px var(--tint-2);
-    clip-path: inset(0 100% 0 0 round 999px); transition: clip-path .28s var(--ease-out); }
-  .seg .hl span { color: var(--fg); }
-
-  .yolo { position: relative; border-radius: 999px; background: var(--tint-2); font-weight: 800; font-style: italic; letter-spacing: .03em; user-select: none; touch-action: none; transition: transform .16s var(--ease-out), opacity .2s ease; }
-  .yolo:active { transform: scale(.96); }
-  .yolo:disabled { opacity: .35; cursor: default; }
-  .yolo > span { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px 8px 11px; }
-  .yolo em { font-style: normal; font-weight: 550; letter-spacing: 0; font-size: 12px; opacity: .7; font-variant-numeric: tabular-nums; }
-  .yolo .fill { position: absolute; inset: 0; border-radius: inherit; color: #14110a; background: linear-gradient(90deg, var(--k-you), color-mix(in oklab, var(--k-you) 40%, var(--k-ask)));
-    clip-path: inset(0 100% 0 0 round 999px); transition: clip-path .2s var(--ease-out); }
-  .yolo.hold .fill { clip-path: inset(0 0 0 0 round 999px); transition: clip-path .75s linear; }
-  .yolo svg { width: 14px; height: 14px; }
-
-  .trail { display: flex; gap: 5px; margin: 14px 1px 18px; }
-  .pip { position: relative; flex: 1; height: 6px; border-radius: 3px; background: color-mix(in oklab, var(--k) 26%, transparent); transition: transform .22s var(--ease-out), background-color .2s ease, opacity .2s ease; }
-  .pip::before { content: ""; position: absolute; inset: -9px 0; }
-  .pip.done { background: var(--k); }
-  .pip.changed { background: var(--fg); }
-  .pip.parked { background: var(--k-ask); }
-  .pip.now { transform: scaleY(2); }
-  .pip.off { opacity: .22; }
-  .pip:disabled { cursor: default; }
-
-  /* the stack */
-  .deck { padding-bottom: 24px; }
-  .stack { position: relative; min-height: 120px; }
-  .card { position: absolute; inset: 0; z-index: 1; border-radius: 20px; padding: 22px 22px 16px; background: var(--paper); pointer-events: none;
-    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--fg) 9%, transparent), inset 0 0 0 1px var(--tint), 0 22px 44px -26px rgba(0,0,0,.55), 0 3px 8px -2px rgba(0,0,0,.18);
-    transform-origin: 50% 100%; transition: transform .34s var(--ease-out), opacity .26s ease; }
-  .card > * { transition: opacity .22s ease; }
-  .card[data-pos="0"] { position: relative; inset: auto; z-index: 3; pointer-events: auto; touch-action: pan-y; }
-  .card[data-pos="1"] { z-index: 2; transform: translateY(11px) scale(.955); }
-  .card[data-pos="2"] { transform: translateY(22px) scale(.91); opacity: .6; }
-  .card[data-pos="3"] { transform: translateY(30px) scale(.875); opacity: 0; }
-  .card:not([data-pos="0"]) > * { opacity: 0; }
-  .card.dragging { transition: none; cursor: grabbing; }
-  .card.snap { transition: transform .42s var(--ease-spring); }
-  .card.pre { transition: none; transform: translateX(-46%) rotate(-7deg); opacity: 0; }
-  .card.gone { position: absolute; inset: 0 0 auto 0; z-index: 5; pointer-events: none; opacity: 0; transition: transform .3s var(--ease-out), opacity .22s ease-out; }
-  .card.gone.right { transform: translateX(62%) rotate(9deg); }
-  .card.gone.up { transform: translateY(-46%) scale(.9) rotate(-3deg); }
-  .card.gone.yolo { transform: translate(44%, -62%) rotate(16deg) scale(.86); transition-duration: .34s, .3s; }
-  .card.gone.fade { transition-duration: .12s; }
-  .noanim, .noanim * { transition: none !important; }
-
-  .eyebrow { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 650; color: var(--k); }
-  .eyebrow i { width: 7px; height: 7px; border-radius: 50%; background: var(--k); box-shadow: 0 0 0 4px color-mix(in oklab, var(--k) 22%, transparent); }
-  .eyebrow .why { color: var(--dim); font-weight: 480; }
-  .eyebrow .n { margin-left: auto; color: var(--dim); font-weight: 480; font-variant-numeric: tabular-nums; }
-  .q { font-size: 26px; line-height: 1.14; font-weight: 680; letter-spacing: -.022em; margin: 14px 0 6px; text-wrap: balance; }
-  .w { color: var(--dim); margin: 0 0 16px; max-width: 58ch; text-wrap: pretty; }
-
-  .opts { display: grid; gap: 8px; }
-  .opt { position: relative; display: grid; grid-template-columns: 20px 1fr auto 22px; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 13px 14px; border-radius: 14px; background: var(--tint);
-    transition: transform .14s var(--ease-out), background-color .16s ease, box-shadow .16s ease; }
-  .opt:active { transform: scale(.985); }
-  .opt.sel { background: color-mix(in oklab, var(--main) 15%, transparent); box-shadow: inset 0 0 0 1.5px var(--main); }
-  .puck { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--fg) 30%, transparent); transition: background-color .16s ease, box-shadow .16s ease; }
-  .puck svg { width: 12px; height: 12px; color: var(--main-fg); opacity: 0; transform: scale(.6); transition: transform .22s var(--ease-spring), opacity .14s ease; }
-  .sel .puck { background: var(--main); box-shadow: none; }
-  .sel .puck svg { opacity: 1; transform: none; }
-  .lab { font-weight: 620; font-size: 15px; letter-spacing: -.005em; }
-  .desc { display: block; color: var(--dim); font-size: 13px; }
-  .pick { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 650; color: var(--main); white-space: nowrap; }
-  .pick svg { width: 11px; height: 11px; }
-  .kc { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 6px; background: var(--tint-2); color: var(--dim); font-family: var(--font-mono, ui-monospace, monospace); font-size: 11px; font-weight: 500; }
-
+  /* ---------- the card: shared by both layouts ---------- */
+  .card { position: relative; border-radius: var(--r); background: var(--card-bg); color: var(--card-ink); padding: 22px 22px 16px; box-shadow: 0 18px 40px -24px rgba(47, 60, 255, .9); }
+  .card.asking { box-shadow: inset 0 0 0 1.5px var(--ask); }
+  .meta { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--card-dim); -webkit-user-select: none; user-select: none; }
+  .tag { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; }
+  .tag svg { width: 11px; height: 11px; }
+  .meta .n { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .q { font-size: 30px; line-height: 1.12; font-weight: 800; letter-spacing: -.022em; margin: 8px 0 4px; text-wrap: balance; }
+  .w { color: var(--card-dim); margin: 0; max-width: 62ch; text-wrap: pretty; }
+  .opts { display: grid; gap: 6px; margin-top: 14px; }
+  .opt { position: relative; display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 11px 12px; border-radius: calc(var(--r) - 2px); background: var(--opt-bg); color: var(--card-ink); cursor: pointer;
+    -webkit-user-select: none; user-select: none; transition: background-color .15s ease, box-shadow .15s ease, transform .14s var(--ease-out), color .15s ease; }
+  .opt:active { transform: scale(.99); }
+  .opt.sel { background: var(--sel-bg); color: var(--sel-ink); box-shadow: inset 0 0 0 1.5px var(--sel-ring); }
+  .key { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; font: 600 12px var(--mono); color: var(--card-dim); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--card-ink) 18%, transparent); transition: background-color .15s ease, color .15s ease, box-shadow .15s ease; }
+  .opt.sel .key { background: #10120a; color: #d8ff3c; box-shadow: none; }
+  .txt { min-width: 0; }
+  .lab { display: block; font-weight: 600; font-size: 14.5px; line-height: 1.3; }
+  .desc { display: block; color: var(--card-dim); font-size: 13px; margin-top: 1px; }
+  .opt.sel .desc { color: color-mix(in oklab, var(--sel-ink) 70%, transparent); }
+  .pick { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 650; color: var(--pick); white-space: nowrap; }
+  .pick svg { width: 10px; height: 10px; }
+  .opt.sel .pick { color: inherit; opacity: .8; }
   .opts.m { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-  .sc { width: 132px; height: 92px; border-radius: 10px; padding: 8px; display: flex; gap: 5px; position: relative; overflow: hidden; background: color-mix(in oklab, var(--bg) 70%, var(--paper)); box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--fg) 26%, transparent); }
+  .opts.m .opt:not(.other) { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 6px; padding: 14px 10px 12px; }
+  .opts.m .opt:not(.other) .key { position: absolute; top: 8px; left: 8px; }
+  .opts.m .other { grid-column: 1 / -1; }
+  .other .own { display: block; width: 100%; margin-top: 2px; border: 0; padding: 2px 0; background: none; color: inherit; font-size: 13.5px; outline: none; }
+  .other .own::placeholder { color: var(--card-dim); }
+  .other:not(.sel) .lab { color: var(--card-dim); font-weight: 550; }
+  .other.need { animation: nudge .28s var(--ease-out); }
+  @keyframes nudge { 30% { transform: translateX(-3px); } 60% { transform: translateX(3px); } }
+
+  .say { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .22s var(--ease-out), opacity .16s ease; }
+  .say.on { grid-template-rows: 1fr; opacity: 1; }
+  .say > div { overflow: hidden; }
+  .say textarea { display: block; width: 100%; min-height: 54px; margin-top: 10px; resize: vertical; border: 0; border-radius: calc(var(--r) - 2px); padding: 10px 12px; background: var(--opt-bg); color: var(--card-ink); caret-color: var(--accent); }
+  .say textarea::placeholder { color: var(--card-dim); }
+  .card.asking .say textarea { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ask) 60%, transparent); }
+  .sw { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12.5px; color: var(--card-dim); cursor: pointer; }
+  .sw input { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 28px; height: 16px; margin: 0; border-radius: 8px; background: color-mix(in oklab, var(--card-ink) 22%, transparent); cursor: pointer; transition: background-color .16s ease; }
+  .sw input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: transform .18s var(--ease-out); }
+  .sw input:checked { background: var(--ask); } .sw input:checked::after { transform: translateX(12px); }
+  .sw b { font-weight: 600; color: var(--card-ink); }
+  .askbar { display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }
+  .askbar[hidden] { display: none; }
+  .askbar .gb { color: var(--card-ink); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--card-ink) 30%, transparent); }
+  .askbar .gb:disabled { opacity: .45; cursor: default; }
+  .gatebtns { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+  .acts { display: flex; align-items: center; gap: 4px; margin-top: 12px; }
+  .acts .gb { color: var(--card-dim); margin-left: -6px; margin-right: 6px; }
+  .acts .sp { flex: 1; }
+  .go { display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 7px 0 16px; border-radius: 10px; background: var(--go); color: var(--go-ink); font-weight: 800; font-size: 14px; transition: transform .14s var(--ease-out), opacity .15s ease; }
+  .go:active { transform: scale(.97); }
+  .go:disabled { opacity: .45; cursor: default; }
+  .go .kc { display: grid; place-items: center; min-width: 22px; height: 22px; border-radius: 5px; background: color-mix(in oklab, var(--go-ink) 14%, transparent); font: 500 11px var(--mono); }
+  .card.asking .go { background: var(--ask); color: #140f22; }
+
+  /* ---------- plan lines: list items and the plan strip ---------- */
+  .line { display: grid; grid-template-columns: 22px 1fr auto; align-items: baseline; gap: 10px; width: 100%; text-align: left; padding: 7px 8px; border-radius: 8px; color: var(--ink); transition: background-color .15s ease; }
+  .line:disabled { cursor: default; }
+  .mark { align-self: center; display: grid; place-items: center; width: 22px; height: 22px; color: var(--dim); }
+  .mark svg { width: 14px; height: 14px; }
+  .open-q > .line .mark svg { width: 10px; height: 10px; color: var(--k); }
+  .done > .line .mark, .pl.done .mark { color: var(--k); }
+  .parked > .line .mark, .pl.parked .mark { color: var(--ask); }
+  .ring { width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px currentColor; }
+  .lt { min-width: 0; }
+  .lt small { display: block; color: var(--dim); font-size: 12.5px; font-weight: 450; }
+  .lt .ownt { color: var(--accent); font-weight: 650; }
+  .done > .line .lt, .pl.done .lt { font-weight: 560; }
+  .wait > .line { color: var(--dim); opacity: .6; }
+  .open-q > .line .lt { color: var(--dim); }
+  @keyframes land { from { background-color: color-mix(in oklab, var(--accent) 24%, transparent); } to { background-color: transparent; } }
+  @keyframes pop { from { transform: scale(.3); opacity: 0; } }
+  .fresh > .line, .pl.fresh .line { animation: land 1.2s ease-out; }
+  .fresh > .line .mark svg, .pl.fresh .mark svg { animation: pop .34s var(--ease-spring); }
+  .fresh > .line .lt, .pl.fresh .lt { animation: pop .3s var(--ease-spring); transform-origin: left center; }
+
+  /* list layout */
+  .grp + .grp { margin-top: 14px; }
+  .grp[hidden] { display: none; }
+  .gh { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; padding: 0 8px; font-size: 12px; font-weight: 650; color: var(--k); letter-spacing: .01em; }
+  .gh svg { width: 11px; height: 11px; }
+  .gh span { color: var(--dim); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .item[hidden] { display: none; }
+  .item .body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .22s var(--ease-out); }
+  .item .body > div { overflow: hidden; }
+  .item.open .body { grid-template-rows: 1fr; }
+  .item.open > .line { display: none; }
+  .item.open .card { margin: 4px 0 8px; }
+  .item.kid:not(.open) > .line { padding-left: 26px; }
+
+  /* one-card layout */
+  .stage { position: relative; }
+  .stage .card { transition: transform .2s var(--ease-out), opacity .16s ease; }
+  .stage .card.enter { transform: translateX(16px); opacity: 0; transition: none; }
+  .stage .card.enter.back { transform: translateX(-16px); }
+  .stage .card.leave { position: absolute; inset: 0 0 auto 0; transform: translateX(-16px); opacity: 0; pointer-events: none; }
+  .stage .card.leave.back { transform: translateX(16px); }
+  .plan { margin-top: 16px; }
+  .plan h3 { display: flex; gap: 8px; margin: 0 0 4px; padding: 0 8px; font-size: 12px; font-weight: 650; color: var(--dim); }
+  .plan h3 span { font-variant-numeric: tabular-nums; }
+  .plan ol { list-style: none; margin: 0; padding: 0; }
+  .plan .empty { padding: 6px 8px; color: var(--dim); font-size: 13px; }
+
+  .keys { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 14px; color: var(--dim); font-size: 12px; }
+  .keys span { display: inline-flex; align-items: center; gap: 5px; }
+  .keys kbd { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 5px; box-shadow: inset 0 0 0 1px var(--line); font: 600 11px var(--font); }
+  .is-done .bar, .is-done .filters, .is-done .keys, .is-bulk .keys, .is-bulk .filters { display: none; }
+  .is-bulk .bar .meter { visibility: hidden; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .opt:not(.sel):hover { background: var(--opt-hover); }
+    .gb:not(:disabled):hover { background: color-mix(in oklab, var(--ink) 7%, transparent); color: var(--ink); }
+    .acts .gb:not(:disabled):hover { color: var(--card-ink); background: var(--opt-hover); }
+    .line:not(:disabled):hover, .row:not(:disabled):hover { background: color-mix(in oklab, var(--ink) 6%, transparent); }
+  }
+
+  /* summary, batch list, notices */
+  .sum, .batch { border-radius: var(--r); }
+  .batch { padding: 16px; box-shadow: inset 0 0 0 1px var(--line); }
+  .sum .q, .batch .q { margin-top: 0; }
+  .sum { margin-top: 18px; }
+  .counts { margin: 6px 0 12px; color: var(--dim); }
+  .counts b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .rows { display: grid; gap: 1px; margin: 0 0 12px; }
+  .row { display: grid; grid-template-columns: 22px 1fr minmax(0, auto); gap: 10px; align-items: baseline; text-align: left; padding: 7px 8px; border-radius: 8px; }
+  .row .mark { color: var(--k); }
+  .row .v { font-weight: 600; text-align: right; max-width: 44ch; }
+  .row .v small { display: block; color: var(--dim); font-weight: 450; }
+  .row.dim { opacity: .5; } .row.prk .v, .row.prk .mark { color: var(--ask); } .row.own .v { color: var(--accent); }
+  .row:disabled { cursor: default; }
+  .out { display: block; width: 100%; min-height: 84px; resize: vertical; font: 12px/1.5 var(--mono); color: var(--ink); background: var(--surface); border: 0; border-radius: 10px; padding: 10px 12px; box-shadow: inset 0 0 0 1px var(--line); }
+  .sumbar, .batchbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; color: var(--dim); font-size: 12px; }
+  .sumbtns { display: inline-flex; gap: 6px; }
+  .is-sending .rows { pointer-events: none; opacity: .55; }
+  .blist { display: grid; gap: 6px; margin: 12px 0 14px; }
+  .brow { display: grid; grid-template-columns: 20px 1fr; gap: 12px; align-items: start; padding: 10px 12px; border-radius: 10px; background: var(--surface); cursor: pointer; }
+  .brow input { appearance: none; -webkit-appearance: none; display: grid; place-items: center; width: 18px; height: 18px; margin: 2px 0 0; border-radius: 5px; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--ink) 35%, transparent); cursor: pointer; }
+  .brow input:checked { background: var(--safe); box-shadow: none; }
+  .brow input:checked::after { content: ""; width: 9px; height: 5px; border-left: 2px solid #08140e; border-bottom: 2px solid #08140e; transform: translateY(-1px) rotate(-45deg); }
+  .brow b { font-weight: 600; }
+  .brow > span > span { display: block; color: var(--dim); font-size: 13px; margin-top: 2px; }
+  .brow em { font-style: normal; color: var(--ink); font-weight: 560; }
+  .hold { position: relative; overflow: hidden; height: 36px; padding: 0 16px; border-radius: 9px; font-weight: 650; background: color-mix(in oklab, var(--safe) 20%, transparent); color: var(--ink); user-select: none; touch-action: none; }
+  .hold:disabled { opacity: .45; cursor: default; }
+  .hold .fill { position: absolute; inset: 0; display: grid; place-items: center; background: var(--safe); color: #08140e; clip-path: inset(0 100% 0 0); transition: clip-path .2s var(--ease-out); }
+  .hold.on .fill { clip-path: inset(0 0 0 0); transition: clip-path .75s linear; }
+  .notice { margin-top: 12px; padding: 9px 12px; border-radius: 8px; font-size: 12px; background: color-mix(in oklab, var(--you) 15%, transparent); }
+  .hostline { margin-top: 10px; font-size: 12px; color: var(--dim); } .hostline:empty { display: none; }
+  .gate { margin-top: 14px; padding: 16px; border-radius: var(--r); box-shadow: inset 0 0 0 1px var(--line); } .gate p { margin: 0 0 14px; color: var(--dim); }
+  .gate .go, .sum .go { padding-right: 14px; }
+
+  /* mockups */
+  .sc { width: 132px; height: 92px; border-radius: 8px; padding: 8px; display: flex; gap: 5px; position: relative; overflow: hidden; background: color-mix(in oklab, var(--card-ink) 6%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--card-ink) 22%, transparent); }
   .sc.col, .sc .side, .sc .main { flex-direction: column; display: flex; gap: 5px; }
   .sc.wrap { flex-wrap: wrap; align-content: flex-start; }
-  .sc u { display: block; height: 9px; border-radius: 3px; background: var(--tint-2); flex: none; }
-  .sc u.t { height: 6px; width: 52%; background: color-mix(in oklab, var(--fg) 45%, transparent); }
-  .sc b { display: block; border-radius: 5px; background: var(--tint-2); flex: 1; min-height: 0; }
+  .sc u { display: block; height: 9px; border-radius: 3px; background: color-mix(in oklab, var(--card-ink) 14%, transparent); flex: none; }
+  .sc u.t, .ph u.t { height: 6px; width: 52%; background: color-mix(in oklab, var(--card-ink) 45%, transparent); }
+  .sc b { display: block; border-radius: 5px; background: color-mix(in oklab, var(--card-ink) 14%, transparent); flex: 1; min-height: 0; }
   .sc.wrap b { flex: none; width: calc((100% - 10px) / 3); height: 34px; }
-  .sc .hi { background: var(--main); }
+  .sc .hi, .ph u.hi { background: var(--sel-ring); }
   .sc .side { width: 30%; } .sc .main { flex: 1; }
   .sc .tabs { display: flex; gap: 4px; } .sc .tabs u { flex: 1; }
   .sc.dimmed > u { opacity: .45; }
-  .sc .dlg { position: absolute; left: 22%; right: 22%; top: 24%; padding: 7px; border-radius: 7px; display: flex; flex-direction: column; gap: 4px; background: var(--paper); box-shadow: 0 6px 16px -4px rgba(0,0,0,.55), inset 0 0 0 1px var(--tint-2); }
-  .opts.m .opt { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 6px; padding: 18px 10px 14px; }
-  .opts.m .puck { position: absolute; top: 10px; left: 10px; }
-  .opts.m .kc { position: absolute; top: 10px; right: 10px; }
-  .opts.m .lab { margin-top: 6px; }
-  .opts.m .pick { min-height: 16px; }
-  .ph { width: 86px; height: 150px; border-radius: 15px; padding: 9px 7px; display: flex; flex-direction: column; gap: 5px; overflow: hidden; position: relative; background: color-mix(in oklab, var(--bg) 70%, var(--paper)); box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--fg) 26%, transparent); }
-  .ph u { display: block; height: 10px; border-radius: 4px; background: var(--tint-2); }
-  .ph u.hi { background: var(--main); }
-  .ph u.t { height: 6px; width: 52%; background: color-mix(in oklab, var(--fg) 45%, transparent); }
-  .ph u.s { height: 5px; margin-left: 9px; background: color-mix(in oklab, var(--main) 50%, transparent); }
-  .ph .sheet { position: absolute; left: 2px; right: 2px; bottom: 2px; height: 56%; border-radius: 11px 11px 13px 13px; padding: 9px 6px; display: flex; flex-direction: column; gap: 5px; background: var(--paper); box-shadow: 0 -8px 16px -8px rgba(0,0,0,.5), inset 0 1px 0 var(--tint-2); }
-  .ph .sheet::before { content: ""; width: 20px; height: 3px; border-radius: 2px; background: var(--tint-2); align-self: center; margin-top: -4px; }
-  .ph .bk { font-size: 8px; font-weight: 700; color: var(--main); line-height: 1; }
+  .sc .dlg { position: absolute; left: 22%; right: 22%; top: 24%; padding: 7px; border-radius: 7px; display: flex; flex-direction: column; gap: 4px; background: var(--card-bg); box-shadow: 0 6px 16px -4px rgba(0,0,0,.5), inset 0 0 0 1px color-mix(in oklab, var(--card-ink) 18%, transparent); }
+  .ph { width: 78px; height: 136px; border-radius: 14px; padding: 9px 7px; display: flex; flex-direction: column; gap: 5px; overflow: hidden; position: relative; background: color-mix(in oklab, var(--card-ink) 6%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--card-ink) 22%, transparent); }
+  .ph u { display: block; height: 9px; border-radius: 4px; background: color-mix(in oklab, var(--card-ink) 14%, transparent); }
+  .ph u.s { height: 5px; margin-left: 9px; background: color-mix(in oklab, var(--sel-ring) 50%, transparent); }
+  .ph .sheet { position: absolute; left: 2px; right: 2px; bottom: 2px; height: 56%; border-radius: 10px 10px 12px 12px; padding: 9px 6px; display: flex; flex-direction: column; gap: 5px; background: var(--card-bg); box-shadow: 0 -6px 14px -8px rgba(0,0,0,.45); }
+  .ph .bk { font-size: 8px; font-weight: 700; color: var(--sel-ring); line-height: 1; }
 
-  .rev { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .26s var(--ease-out), opacity .2s ease; }
-  .rev.on { grid-template-rows: 1fr; opacity: 1; }
-  .rev > div { overflow: hidden; }
-  .rev textarea { display: block; width: 100%; min-height: 56px; margin-top: 10px; resize: vertical; font: inherit; color: var(--fg); background: var(--tint); border: 0; border-radius: 12px; padding: 10px 12px; user-select: text; }
-  .rev textarea::placeholder { color: var(--dim); }
-  .rev.ask textarea { background: color-mix(in oklab, var(--k-ask) 13%, transparent); }
-  .rev.ask textarea:focus-visible { outline-color: var(--k-ask); }
-
-  .stamp { position: absolute; top: 18px; padding: 4px 11px; border-radius: 9px; font-weight: 800; font-size: 13px; letter-spacing: .1em; border: 2px solid currentColor; background: var(--paper); opacity: 0; pointer-events: none; transition: none !important; }
-  .stamp.y { left: 18px; color: var(--k-safe); transform: rotate(-9deg); }
-  .stamp.b { right: 18px; color: var(--dim); transform: rotate(9deg); }
-
-  .dock { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; }
-  .dock .l { display: flex; gap: 2px; margin-left: -8px; flex-wrap: wrap; }
-  .gb { display: inline-flex; align-items: center; gap: 6px; padding: 8px 11px; border-radius: 999px; color: var(--dim); font-weight: 550; transition: transform .14s var(--ease-out), background-color .16s ease, color .16s ease; }
-  .gb svg { width: 15px; height: 15px; }
-  .gb:active { transform: scale(.96); }
-  .gb:disabled { opacity: .35; cursor: default; }
-  .gb.askb { color: var(--k-ask); }
-  .go { display: inline-flex; align-items: center; gap: 10px; padding: 10px 11px 10px 20px; border-radius: 999px; background: var(--fg); color: var(--bg); font-weight: 700; font-size: 15px; letter-spacing: -.005em;
-    box-shadow: 0 10px 22px -12px color-mix(in oklab, var(--fg) 70%, transparent); transition: transform .14s var(--ease-out); }
-  .go:active { transform: scale(.96); }
-  .go .kc { background: color-mix(in oklab, var(--bg) 16%, transparent); color: inherit; }
-  @media (hover: hover) and (pointer: fine) {
-    .opt:not(.sel):hover { background: var(--tint-2); }
-    .gb:not(:disabled):hover { background: var(--tint); color: var(--fg); }
-    .gb.askb:hover { color: var(--k-ask); }
-    .seg button:not(:disabled):hover { color: var(--fg); }
-    .row:hover { background: var(--tint); }
-  }
-  .keys { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 14px; color: var(--dim); font-size: 12px; }
-  .keys span { display: inline-flex; align-items: center; gap: 6px; }
-  .is-done .tools, .is-done .dock, .is-done .keys { display: none; }
-  .is-done .deck { padding-bottom: 0; }
-
-  /* summary */
-  .sum { position: relative; border-radius: 20px; padding: 22px; background: var(--paper); box-shadow: inset 0 1px 0 color-mix(in oklab, var(--fg) 9%, transparent), inset 0 0 0 1px var(--tint), 0 22px 44px -26px rgba(0,0,0,.55); }
-  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 16px 0 14px; }
-  .stat { border-radius: 14px; padding: 12px 14px; background: var(--tint); }
-  .stat b { display: block; font-size: 28px; line-height: 1.05; font-weight: 720; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-  .stat span { color: var(--dim); font-size: 12px; }
-  .rows { display: grid; gap: 1px; margin-bottom: 14px; }
-  .row { display: grid; grid-template-columns: 8px 1fr auto; gap: 11px; align-items: baseline; width: 100%; text-align: left; padding: 6px 8px; margin: 0 -8px; border-radius: 9px; width: calc(100% + 16px);
-    opacity: 0; transform: translateY(6px); animation: rise .34s var(--ease-out) forwards; transition: background-color .16s ease; }
-  .row i { width: 7px; height: 7px; border-radius: 50%; background: var(--k); align-self: center; }
-  .row .v { font-weight: 620; text-align: right; }
-  .row.chg .v::before { content: "changed · "; font-weight: 480; color: var(--dim); }
-  .row.prk .v { color: var(--k-ask); }
-  .row small { display: block; color: var(--dim); font-weight: 450; }
-  @keyframes rise { to { opacity: 1; transform: none; } }
-  .out { display: block; width: 100%; min-height: 88px; resize: vertical; font-family: var(--font-mono, ui-monospace, monospace); font-size: 12px; color: var(--fg); background: var(--tint); border: 0; border-radius: 12px; padding: 12px; }
-  .sumbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; color: var(--dim); font-size: 12px; }
-  .bits { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: inherit; }
-  .bits s { position: absolute; left: 50%; top: 34px; width: 7px; height: 11px; border-radius: 2px; }
-
+  @media (hover: none) and (pointer: coarse), (max-width: 520px) { .go .kc, .opt .key { display: none; } .opt { grid-template-columns: 1fr auto; } .opts.m .opt:not(.other) { grid-template-columns: 1fr; } }
+  @media (max-width: 520px) { .q { font-size: 24px; } .keys, .gb .t { display: none; } .hd .t .long { display: none; } .opts.m { grid-template-columns: 1fr; } }
   @media (prefers-reduced-motion: reduce) {
-    .card, .card.gone, .card.snap { transition: opacity .2s ease; }
-    .card.gone.right, .card.gone.up, .card.gone.yolo, .card.pre { transform: none; }
-    .row { animation-duration: .01s; }
-    .bits { display: none; }
+    .stage .card, .stage .card.leave, .stage .card.enter { transform: none !important; }
+    .fresh > .line .mark svg, .pl.fresh .mark svg, .fresh > .line .lt, .pl.fresh .lt, .other.need { animation: none; }
   }
-  @media (max-width: 520px) {
-    .q { font-size: 21px; } .opts.m { grid-template-columns: 1fr; } .stats { grid-template-columns: 1fr 1fr; }
-    .card { padding: 18px 16px 14px; } .keys { display: none; } .gb span { display: none; }
-  }
-
-  /* v4: validation notice, YOLO list, dependent cards, host status */
-  .notice { margin-top: 12px; padding: 9px 12px; border-radius: 10px; font-size: 12px; background: color-mix(in oklab, var(--k-you) 15%, transparent); }
-  .hostline { margin-top: 10px; font-size: 12px; color: var(--dim); }
-  .hostline:empty { display: none; }
-  .gb[hidden] { display: none; }
-  .is-sending .rows { pointer-events: none; opacity: .55; }
-  .brow small { display: block; color: var(--dim); font-size: 12px; margin-top: 2px; }
-  .gate { margin-top: 14px; padding: 18px; border-radius: 16px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--tint); }
-  .gate p { margin: 0 0 14px; color: var(--dim); }
-  .gatebtns { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .askbar { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin-top: 8px; }
-  .asksend { display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; border-radius: 999px; background: var(--k-ask); color: #0e0a1a; font-weight: 680; font-size: 13px; transition: transform .14s var(--ease-out), opacity .16s ease; }
-  .asksend:active { transform: scale(.96); }
-  .asksend:disabled { opacity: .4; cursor: default; }
-  .asksend .kc { background: rgba(14,10,26,.16); color: inherit; min-width: 20px; height: 20px; }
-  .pip.skip { opacity: .16; background: var(--fg); }
-  .yolo:not(.holdb) > span { cursor: pointer; }
-  .sheet { position: relative; border-radius: 20px; padding: 22px; background: var(--paper); box-shadow: inset 0 1px 0 color-mix(in oklab, var(--fg) 9%, transparent), inset 0 0 0 1px var(--tint), 0 22px 44px -26px rgba(0,0,0,.55); animation: rise .3s var(--ease-out); }
-  .blist { display: grid; gap: 6px; margin: 2px 0 18px; }
-  .brow { display: grid; grid-template-columns: 20px 1fr; gap: 12px; align-items: start; padding: 12px 14px; border-radius: 14px; background: var(--tint); cursor: pointer; transition: background-color .16s ease, transform .14s var(--ease-out); }
-  .brow:active { transform: scale(.99); }
-  .brow input { appearance: none; -webkit-appearance: none; width: 20px; height: 20px; margin: 1px 0 0; border-radius: 6px; display: grid; place-items: center; cursor: pointer; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--fg) 30%, transparent); transition: background-color .16s ease, box-shadow .16s ease; }
-  .brow input:checked { background: var(--k-safe); box-shadow: none; }
-  .brow input:checked::after { content: ""; width: 10px; height: 5px; border-left: 2px solid #06140d; border-bottom: 2px solid #06140d; transform: translateY(-1px) rotate(-45deg); }
-  .brow input:focus-visible { outline: 2px solid var(--main); outline-offset: 2px; }
-  .brow b { font-weight: 620; font-size: 15px; }
-  .brow > span > span { display: flex; align-items: center; gap: 6px; color: var(--dim); font-size: 13px; margin-top: 2px; }
-  .brow svg { width: 11px; height: 11px; color: var(--main); flex: none; }
-  .brow em { font-style: normal; color: var(--fg); font-weight: 560; }
-  .sheetbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .holdb { font-style: normal; letter-spacing: 0; font-weight: 700; font-size: 15px; background: color-mix(in oklab, var(--k-safe) 22%, transparent); }
-  .holdb > span { padding: 11px 20px 11px 16px; }
-  .holdb .fill { background: var(--k-safe); color: #06140d; }
-  .sumbtns { display: inline-flex; align-items: center; gap: 6px; }
-  .row.dim { opacity: .45; }
-  .row:disabled { cursor: default; }
-  .is-bulk .tools, .is-bulk .dock, .is-bulk .keys { display: none; }
-  .is-bulk .deck { padding-bottom: 0; }
-  @media (hover: hover) and (pointer: fine) { .brow:hover { background: var(--tint-2); } }
 </style>
 </head>
 <body>
@@ -263,8 +253,8 @@
      served empty. Agent-written text must never be substituted into this page as HTML. -->
 <script id="round" type="application/json">
 {"id":"capability-dashboard-v1","title":"Capability dashboard v1","cards":[
-{"id":"stack","a":"Stack","k":"you","t":"Hard to undo","q":"Lock the frontend stack?","w":"Typed components reviewers can read; the 3D scene stays isolated.","o":[["Solid + TypeScript, CSS Modules, Three.js, Vite","Served by the existing Hono service"],["Change one layer","Say which in a note"]]},
-{"id":"access","a":"Access","k":"you","t":"Hard to undo","q":"Who can open the dashboard?","w":"Tailscale keeps access simple if everyone who needs it already has it.","o":[["Tailscale only","No sign-in to build"],["Any teammate, via browser sign-in","Works for people without Tailscale"]]},
+{"id":"stack","a":"Stack","k":"you","t":"Hard to undo","q":"Lock the frontend stack?","w":"Typed components reviewers can read; the 3D scene stays isolated.","o":[["Solid + TypeScript, CSS Modules, Three.js, Vite","Served by the existing Hono service"],["Change one layer","Say which in a note"]],"p":["Build the frontend in Solid and TypeScript with CSS Modules, Three.js and Vite","Keep the stack but change one layer"]},
+{"id":"access","a":"Access","k":"you","t":"Hard to undo","q":"Who can open the dashboard?","w":"Tailscale keeps access simple if everyone who needs it already has it.","o":[["Tailscale only","No sign-in to build"],["Any teammate, via browser sign-in","Works for people without Tailscale"]],"p":["Only people on the tailnet can open the dashboard","Any teammate signs in from a browser"]},
 {"id":"signin-id","when":{"id":"access","is":1},"a":"Access","k":"look","t":"Some rework to change","q":"What do people type to sign in?","w":"An email resolves to exactly one Slack account.","o":[["Work email","Mario sends a one-time PIN in Slack"],["Name","Needs a picker when names clash"],["Either","More to build and test"]]},
 {"id":"signin-who","when":{"id":"access","is":1},"a":"Access","k":"you","t":"Decides who sees team data","q":"Who is allowed to sign in?","w":"Seeing the dashboard is separate from being allowed to chat with Mario.","o":[["Every active, full Slack member","No guests, bots or deactivated accounts"],["Only people on Mario's DM allowlist","Smaller audience"]]},
 {"id":"session","when":{"id":"access","is":1},"a":"Access","k":"look","t":"Security setting","q":"How long does a browser stay signed in?","w":"People who leave the workspace lose access before the session ends.","o":[["7 days",""],["14 days",""],["30 days",""]]},
@@ -284,16 +274,23 @@
 
 <script>
 (function () {
-  var root = document.getElementById('app');
-  var KIND = { all: 'All', you: 'Needs you', look: 'Worth a look', safe: 'Wave through' };
-  var FILTERS = ['all', 'you', 'look', 'safe'];
+  var root = document.getElementById('app'), html = document.documentElement;
+  var KIND = { you: 'Needs you', look: 'Worth a look', safe: 'Wave through' };
+  var GROUPS = ['you', 'look', 'safe'];
   var IC = {
-    check: '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.4 5 8.8l4.5-5.4"/></svg>',
+    check: '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 7.4 5.6 10.4 11.5 3.8"/></svg>',
     spark: '<svg viewBox="0 0 12 12" fill="currentColor"><path d="M6 0l1.4 4.6L12 6 7.4 7.4 6 12 4.6 7.4 0 6l4.6-1.4z"/></svg>',
     back: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3.5 5 8l4.5 4.5"/></svg>',
     pen: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.8 2.7l2.5 2.5L5.6 12.9l-3.1.6.6-3.1z"/></svg>',
     ask: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 3.5h11v7.5H8.2L5 13.6V11H2.5z"/></svg>',
-    bolt: '<svg viewBox="0 0 14 14" fill="currentColor"><path d="M8.2 0 2 8h3.6L4.8 14 11 6H7.4z"/></svg>'
+    bolt: '<svg viewBox="0 0 14 14" fill="currentColor"><path d="M8.2 0 2 8h3.6L4.8 14 11 6H7.4z"/></svg>',
+    skip: '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h8"/></svg>'
+  };
+  /* Triage is a shape as well as a colour. */
+  var TG = {
+    you: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 .8 13.2 7 7 13.2.8 7z" fill="currentColor"/></svg>',
+    look: '<svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>',
+    safe: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 12 7 2l5 10z" fill="currentColor"/></svg>'
   };
   var MOCK = {
     full: '<div class="ph"><div class="bk">‹ Back</div><u class="t"></u><u class="hi"></u><u></u><u></u><u></u></div>',
@@ -332,6 +329,7 @@
       if (k !== c.k) problems.push(where + ' had no valid category, so it is treated as "Needs you".');
       var card = { id: id, a: one(c.a, 30), k: k, t: one(c.t, 60), q: q, w: one(c.w, 300), o: o };
       if (Array.isArray(c.m) && c.m.length === o.length && c.m.every(function (m) { return typeof m === 'string' && has(MOCK, m); })) card.m = c.m.slice();
+      if (Array.isArray(c.p) && c.p.length === o.length) card.p = c.p.map(function (x) { return one(x, 160); });
       if (c.when && typeof c.when === 'object') {
         var p = ident(c.when.id), isv = Array.isArray(c.when.is) ? c.when.is : [c.when.is];
         if (ids[p] !== undefined && isv.length && isv.every(function (n) { return Number.isInteger(n) && n >= 0 && n < cards[ids[p]].o.length; })) card.when = { i: ids[p], is: isv.slice() };
@@ -345,40 +343,32 @@
   }
 
   /* ---------- state ---------- */
-  var R = null, cards = [], N = 0, ans = [], draft = {}, ms = [], hist = [], els = {}, parent = [];
-  var cur = 0, view = 'none', filter = 'all', busy = false, drag = null, holdT = null;
-  var acc = 0, runStart = 0, cardStart = 0, tick = null, sentOnce = false, sentText = '', sending = false, stack = null, roundStamp = 0;
+  var R = null, cards = [], N = 0, ans = [], draft = {}, ms = [], hist = [], parent = [], kids = [], seq = [], els = {}, items = {};
+  var cur = 0, view = 'none', busy = false, holdT = null, stamp = 0, fresh = -1, layout = 'list', switches = 0, filter = 'all';
+  var acc = 0, runStart = 0, cardStart = 0, tick = null, sentOnce = false, sentText = '', sending = false, main = null, roundStamp = 0;
 
   /* Best-effort browser storage for hosts whose iframe has a stable origin (silently skipped in opaque sandboxes). */
-  function storageKey(id, stamp) { return 'grill-deck:v1:' + id + ':' + stamp; }
+  function storageKey(id, at) { return 'grill-deck:v1:' + id + ':' + at; }
   function saveLocal() {
     if (!hostOn || !R || !roundStamp) return;
     try {
       var a = Object.create(null);
-      cards.forEach(function (c, i) {
-        var x = ans[i]; if (!x.done || state(i) !== 'on') return;
-        var e = { c: x.c, o: c.o[x.c][0], how: x.how };
-        if (x.note.trim()) e.note = one(x.note, 600);
-        if (x.ask.trim()) e.ask = one(x.ask, 600);
-        a[c.id] = e;
-      });
+      cards.forEach(function (c, i) { var x = ans[i]; if (x.done && state(i) === 'on') { var e = entry(i, x, 600, 600, 300, true); e.how = x.how; a[c.id] = e; } });
       localStorage.setItem(storageKey(R.id, roundStamp), JSON.stringify({ answers: a, sentOnce: sentOnce, sentText: sentText }));
     } catch (err) {}
   }
-  function loadLocal(v, stamp) {
-    if (!hostOn || !stamp) return null;
-    try {
-      var raw = localStorage.getItem(storageKey(v.id, stamp));
-      if (!raw) return null;
-      var data = JSON.parse(raw);
-      return data && typeof data === 'object' ? data : null;
-    } catch (err) { return null; }
+  function loadLocal(v, at) {
+    if (!hostOn || !at) return null;
+    try { var data = JSON.parse(localStorage.getItem(storageKey(v.id, at)) || 'null'); return data && typeof data === 'object' ? data : null; } catch (err) { return null; }
   }
 
+  function blank() { return { c: 0, own: '', note: '', park: false, done: false, how: '', at: 0 }; }
   function show(i) { return draft[i] || ans[i]; }
-  function touch(i) { if (!draft[i]) draft[i] = { c: ans[i].c, note: ans[i].note, ask: ans[i].ask }; return draft[i]; }
-  function changed(a) { return a.c !== 0 || !!a.note.trim(); }
-  function parked(a) { return !!a.ask.trim(); }
+  function touch(i) { if (!draft[i]) { var a = ans[i]; draft[i] = { c: a.c, own: a.own, note: a.note, park: a.park }; } return draft[i]; }
+  function own(i, a) { return a.c === cards[i].o.length; }
+  function parked(a) { return a.park && !!a.note.trim(); }
+  function noted(a) { return !a.park && !!a.note.trim(); }
+  function changed(i, a) { return a.c !== 0 || noted(a); }
   /* on: applies. wait: its parent is undecided or parked. off: the parent's answer rules it out. */
   function state(i) {
     var w = cards[i].when; if (!w) return 'on';
@@ -387,10 +377,14 @@
     if (ps === 'wait' || !p.done || parked(p)) return 'wait';
     return w.is.indexOf(p.c) >= 0 ? 'on' : 'off';
   }
-  function inF(i, f) { f = f || filter; return f === 'all' || cards[i].k === f; }
-  function open(f) { var o = []; for (var i = 0; i < N; i++) if (!ans[i].done && state(i) === 'on' && inF(i, f)) o.push(i); return o; }
+  /* Cards in the order they are shown: grouped by triage, each follow-up right under the card that opens it. */
+  function open(f) { return seq.filter(function (i) { return !ans[i].done && state(i) === 'on' && (!f || f === 'all' || cards[i].k === f); }); }
   /* Never a card other cards depend on: accepting it from a list would decide which follow-ups are asked. */
-  function bulkList() { return open('all').filter(function (i) { return cards[i].k === 'safe' && !draft[i] && !parent[i]; }); }
+  function bulkList() { return open().filter(function (i) { return cards[i].k === 'safe' && !draft[i] && !parent[i]; }); }
+  /* A follow-up sits in the group of the card that opens it. */
+  function groupOf(i) { while (cards[i].when) i = cards[i].when.i; return cards[i].k; }
+  function planText(i, a) { var c = cards[i]; return own(i, a) ? a.own : c.p && c.p[a.c] ? c.p[a.c] : (c.a ? c.a + ': ' : '') + c.o[a.c][0]; }
+  function curEl() { return els[cur] || null; }
 
   /* ---------- clock: runs while the page is visible, from first display ---------- */
   function elapsed() { return acc + (runStart ? Date.now() - runStart : 0); }
@@ -400,214 +394,270 @@
   function pause() { if (runStart) { tickCard(); acc += Date.now() - runStart; runStart = 0; clearInterval(tick); clock(); } }
   document.addEventListener('visibilitychange', function () { if (document.hidden) pause(); else begin(); });
 
+  /* ---------- layout: every card in a list, or one card at a time; the choice is remembered where the browser allows ---------- */
+  var LAYOUT_KEY = 'grill-deck-layout';
+  function setLayout(l) { layout = l === 'single' ? 'single' : 'list'; html.dataset.layout = layout; }
+  function switchLayout(l) {
+    if (l === layout || view === 'none') return;
+    setLayout(l); switches++;
+    try { localStorage.setItem(LAYOUT_KEY, layout); } catch (err) {}
+    meter();
+    if (view === 'deck') { leave(); els = {}; items = {}; main.innerHTML = ''; sync(); root.focus({ preventScroll: true }); } else chrome();
+  }
+  function meter() {
+    $('#meter').innerHTML = layout !== 'single' ? '' : GROUPS.map(function (g) {
+      var list = seq.filter(function (i) { return groupOf(i) === g; });
+      return list.length ? '<div class="seg" style="--n:' + list.length + '">' + list.map(function (i) { return '<button class="pip k-' + cards[i].k + '" data-go="' + i + '" title="' + esc(cards[i].q) + '"></button>'; }).join('') + '</div>' : '';
+    }).join('');
+  }
+  /* The filter narrows where Accept goes next; when its cards run out, the deck goes back to all of them. */
+  function inF(i) { return filter === 'all' || cards[i].k === filter; }
+  function setFilter(f) {
+    if (view !== 'deck' || f === filter) return;
+    leave(); filter = f;
+    var list = open(f); if (list.length && (!inF(cur) || ans[cur].done)) cur = list[0];
+    cardStart = Date.now(); sync(); root.focus({ preventScroll: true });
+  }
+
   /* ---------- shell ---------- */
   var said = false;
   function problem(lines) {
     view = 'none'; said = true;
     root.innerHTML = '<div class="hd"><div class="t">Grill deck<small>This round cannot be shown</small></div></div><div class="notice">' + lines.map(esc).join('<br>') + '</div>';
   }
-  function boot(v, prior, localState) {
-    pause(); R = v; cards = v.cards; N = cards.length; draft = {}; hist = []; els = {}; filter = 'all'; busy = false; drag = null; acc = 0; sentOnce = false; sentText = ''; sending = false;
-    parent = cards.map(function () { return false; }); cards.forEach(function (c) { if (c.when) parent[c.when.i] = true; });
-    ans = cards.map(function () { return { c: 0, note: '', ask: '', done: false, how: '' }; }); ms = cards.map(function () { return 0; });
-    var restore = function (src, defaultHow) {
+  function boot(v, prior, local) {
+    pause(); R = v; cards = v.cards; N = cards.length; draft = {}; hist = []; els = {}; items = {}; busy = false; acc = 0; sentOnce = false; sentText = ''; sending = false; fresh = -1; stamp = 0; switches = 0; filter = 'all';
+    parent = cards.map(function () { return false; }); kids = cards.map(function () { return []; });
+    cards.forEach(function (c, i) { if (c.when) { parent[c.when.i] = true; kids[c.when.i].push(i); } });
+    seq = []; var add = function (i) { seq.push(i); kids[i].forEach(add); };
+    GROUPS.forEach(function (g) { cards.forEach(function (c, i) { if (!c.when && c.k === g) add(i); }); });
+    ans = cards.map(blank); ms = cards.map(function () { return 0; });
+    var restore = function (src) {
       if (!src || typeof src !== 'object') return;
       cards.forEach(function (c, i) {
         var p = has(src, c.id) ? src[c.id] : null;
-        /* A saved answer comes back only if it still names the same option. It is reported as restored, not as read here. */
-        if (p && typeof p === 'object' && Number.isInteger(p.c) && p.c >= 0 && p.c < c.o.length && (p.o === undefined || p.o === c.o[p.c][0])) {
-          ans[i] = { c: p.c, note: one(p.note, 600), ask: one(p.ask, 600), done: true, how: p.how === 'read' || p.how === 'bulk' ? p.how : defaultHow };
-        }
+        if (!p || typeof p !== 'object' || !Number.isInteger(p.c)) return;
+        /* A saved answer comes back only if it still names the same option. It is reported as restored unless this browser saw it read or ticked. */
+        var mine = p.c === c.o.length && one(p.own, 300), fits = p.c >= 0 && p.c < c.o.length && (p.o === undefined || p.o === c.o[p.c][0]);
+        if (!fits && !mine) return;
+        var ask = one(p.ask, 600), note = one(p.note, 600);
+        ans[i] = { c: p.c, own: mine || '', note: ask ? ask + (note ? ' (note: ' + note + ')' : '') : note, park: !!ask, done: true, how: p.how === 'read' || p.how === 'bulk' ? p.how : 'restored', at: ++stamp };
       });
     };
-    restore(prior, 'restored');
-    if (localState && localState.answers) restore(localState.answers, 'restored');
-    if (localState && localState.sentOnce) { sentOnce = true; sentText = typeof localState.sentText === 'string' ? localState.sentText : ''; }
-    var segBtns = FILTERS.map(function (f) { return '<button class="k-' + f + '" data-filter="' + f + '"><i></i>' + KIND[f] + ' <b data-n="' + f + '"></b></button>'; }).join('');
-    var segHl = FILTERS.map(function (f) { return '<span class="k-' + f + '"><i></i>' + KIND[f] + ' <b data-n="' + f + '"></b></span>'; }).join('');
+    restore(prior);
+    if (local) { restore(local.answers); if (local.sentOnce) { sentOnce = true; sentText = typeof local.sentText === 'string' ? local.sentText : ''; } }
     root.className = 'gd noanim';
     root.innerHTML =
-      '<div class="hd"><div class="t">' + esc(R.title) + '<small id="sub"></small></div>' +
-      '<div class="c"><b id="left"></b><span id="leftLab"></span><small id="clock">0:00</small></div></div>' +
+      '<div class="hd"><div class="t">' + esc(R.title) + '<small id="sub"></small></div><div class="c"><b id="left"></b><span id="leftLab"></span><small id="clock">0:00</small></div></div>' +
       (v.problems.length ? '<div class="notice">' + v.problems.slice(0, 5).map(esc).join('<br>') + '</div>' : '') +
-      '<div class="tools"><div class="seg" id="seg">' + segBtns + '<div class="hl" aria-hidden="true">' + segHl + '</div></div>' +
-      '<button class="yolo k-safe" data-act="bulk" id="yolo"><span>' + IC.bolt + 'YOLO <em id="yoloN"></em></span></button></div>' +
-      '<div class="trail" id="trail">' + cards.map(function (c, i) { return '<button class="pip k-' + c.k + '" data-go="' + i + '" title="' + esc(c.q) + '"></button>'; }).join('') + '</div>' +
-      '<div class="deck"><div class="stack" id="stack"></div></div>' +
-      '<div class="dock"><div class="l"><button class="gb" data-act="back">' + IC.back + '<span>Back</span></button>' +
-      '<button class="gb" data-act="note">' + IC.pen + '<span>Note</span></button>' +
-      '<button class="gb askb" data-act="ask">' + IC.ask + '<span>Ask about this</span></button>' +
-      '<button class="gb" data-act="summary" hidden><span>Summary</span></button></div>' +
-      '<button class="go" data-act="next"><span id="goLab">Accept</span><span class="kc">↵</span></button></div>' +
-      '<div class="keys"><span><span class="kc">↵</span>accept</span><span><span class="kc">1</span><span class="kc">2</span><span class="kc">3</span>choose</span>' +
-      '<span><span class="kc">N</span>note</span><span><span class="kc">?</span>ask</span><span><span class="kc">←</span>back</span><span>or flick the card right</span></div>' +
+      '<div class="filters" role="group" aria-label="Show">' + ['all'].concat(GROUPS).map(function (f) { return '<button class="k-' + f + '" data-filter="' + f + '">' + (f === 'all' ? '' : TG[f]) + (f === 'all' ? 'All' : KIND[f]) + ' <em data-n="' + f + '"></em></button>'; }).join('') + '</div>' +
+      '<div class="bar"><div class="meter" id="meter"></div><div class="r">' +
+      '<div class="lay" role="group" aria-label="Layout"><button data-layout="list" title="Every card in a list (L)">List</button><button data-layout="single" title="One card at a time (L)">Card</button></div>' +
+      '<button class="gb" data-act="summary" hidden><span class="t">Back to the summary</span></button>' +
+      '<button class="gb easy" data-act="bulk" id="yolo">' + IC.bolt + '<span class="t">Accept easy ones</span> <em id="yoloN"></em></button></div></div>' +
+      '<div class="main" id="main"></div>' +
+      '<div class="keys"><span><kbd>↵</kbd>accept</span><span><kbd>1</kbd><kbd>2</kbd>choose</span><span><kbd>O</kbd>your own answer</span><span><kbd>N</kbd>note</span><span><kbd>?</kbd>ask</span><span><kbd>←</kbd>back</span><span><kbd>L</kbd>list or card</span></div>' +
       '<div class="hostline" id="hostline"></div>';
-    stack = $('#stack'); view = 'deck';
-    var first = open('all');
-    if (!first.length) { finish(); } else { cur = first[0]; sync(); chrome(); }
+    main = $('#main'); view = 'deck';
+    meter();
+    var first = open();
+    if (!first.length) finish(); else { cur = first[0]; sync(); }
     begin();
-    requestAnimationFrame(function () { requestAnimationFrame(function () { if (view === 'deck') chrome(); void root.offsetWidth; root.classList.remove('noanim'); }); });
+    requestAnimationFrame(function () { requestAnimationFrame(function () { void root.offsetWidth; root.classList.remove('noanim'); }); });
   }
 
   function chrome() {
-    if (view === 'none') return;
-    var left = open('all').length, on = 0;
-    for (var i = 0; i < N; i++) if (state(i) === 'on') on++;
-    $('#left').textContent = left || '✓';
-    $('#leftLab').textContent = left ? 'left' : 'done';
-    $('#sub').textContent = N + ' cards' + (on < N ? ', ' + on + ' apply so far' : '') + ', each with the agent\'s pick';
-    FILTERS.forEach(function (f) {
-      var n = open(f).length;
-      $$('[data-n="' + f + '"]').forEach(function (b) { b.textContent = n; });
-      $('[data-filter="' + f + '"]').disabled = !n && f !== filter;
-    });
-    var onb = $('[data-filter="' + filter + '"]'), hl = $('.hl');
-    var l = onb.offsetLeft - 3, r = hl.offsetWidth - l - onb.offsetWidth;
-    hl.style.clipPath = 'inset(0 ' + Math.max(0, r) + 'px 0 ' + Math.max(0, l) + 'px round 999px)';
+    if (view === 'none' || !R) return;
+    var left = open().length, on = 0, settled = 0;
+    for (var i = 0; i < N; i++) if (state(i) === 'on') { on++; if (ans[i].done) settled++; }
+    $('#left').textContent = settled;
+    $('#leftLab').textContent = ' of ' + on + ' decided';
+    $('#sub').innerHTML = N + ' cards' + (on < N ? ', ' + on + ' apply so far' : '') + '<span class="long">, the agent\'s pick first on each</span>';
     var nb = bulkList().length;
-    $('#yoloN').textContent = nb ? '· ' + nb : '';
-    $('#yolo').disabled = !nb;
-    $('#yolo').title = nb ? 'Review the ' + nb + ' easy-to-change picks as a list and accept them together' : 'No easy-to-change cards are left';
-    $$('.pip').forEach(function (p, i) {
-      var a = ans[i], s = state(i);
-      p.className = 'pip k-' + cards[i].k + (s !== 'on' ? (s === 'off' ? ' skip' : ' off') : a.done ? (parked(a) ? ' parked' : changed(a) ? ' changed' : ' done') : '') +
-        (view === 'deck' && i === cur ? ' now' : '') + (s === 'on' && !inF(i) ? ' off' : '');
-      p.disabled = !(s === 'on' && (a.done || i === cur));
-    });
-    $('[data-act="back"]').disabled = backTarget() < 0;
+    $('#yoloN').textContent = nb || '';
+    $('#yolo').disabled = !nb || view !== 'deck';
+    $('#yolo').title = nb ? 'Tick the easy-to-change picks you agree with and accept them together' : 'No easy-to-change cards are left';
     $('[data-act="summary"]').hidden = !(view === 'deck' && !left);
-    root.style.setProperty('--glow', view === 'done' ? 'var(--k-safe)' : view === 'bulk' ? 'var(--k-safe)' : 'var(--k-' + cards[cur].k + ')');
+    $$('[data-layout]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.layout === layout ? 'true' : 'false'); });
+    $$('[data-filter]').forEach(function (b) { var f = b.dataset.filter, n = open(f).length; $('[data-n="' + f + '"]').textContent = n; b.setAttribute('aria-pressed', f === filter ? 'true' : 'false'); b.disabled = !n && f !== filter; });
+    $$('.pip').forEach(function (p) {
+      var j = +p.dataset.go, a = ans[j], s = state(j);
+      p.className = 'pip k-' + cards[j].k + (s !== 'on' ? ' off' : a.done ? (parked(a) ? ' parked' : ' done') : '') + (view === 'deck' && j === cur ? ' now' : '') + (inF(j) ? '' : ' away');
+      p.disabled = !(s === 'on' && (a.done || j === cur));
+    });
     goLabel();
   }
   function goLabel() {
-    var el = els[cur], q = el && $('.askt', el), hasAsk = !!(q && q.value.trim());
-    $('#goLab').textContent = hasAsk ? (hostOn ? 'Ask agent now' : 'Park for end') : 'Accept';
-    if (el) {
-      var pb = $('[data-act="park"]', el), ab = $('[data-act="ask-now"]', el);
-      if (pb) pb.disabled = !hasAsk || sending;
-      if (ab) ab.disabled = !hasAsk || sending;
-    }
+    var el = curEl(); if (!el || view !== 'deck') return;
+    var a = show(cur), n = cards[cur].o.length, go = $('.go', el);
+    el.classList.toggle('asking', parked(a));
+    $('.goLab', el).textContent = parked(a) ? (hostOn ? 'Ask agent now' : 'Park for end') : a.c === n ? 'Accept your answer' : a.c ? 'Accept option ' + (a.c + 1) : 'Accept';
+    go.disabled = sending || (a.c === n && !a.own.trim() && !parked(a));
+    $('.askbar', el).hidden = !parked(a);
+    $$('.askbar button', el).forEach(function (b) { b.disabled = sending; });
+    $('[data-act="back"]', el).disabled = backTarget() < 0;
+    $('.sayl', el).textContent = a.park ? 'Question for the agent' : 'Note on your answer';
   }
 
-  /* ---------- cards ---------- */
+  /* ---------- the card ---------- */
   function buildCard(i) {
-    var c = cards[i], a = show(i), m = !!c.m;
+    var c = cards[i], a = show(i), m = !!c.m, n = c.o.length;
     var opts = c.o.map(function (o, k) {
-      var pick = k === 0 ? '<span class="pick">' + IC.spark + 'Agent\'s pick</span>' : '<span class="pick"></span>';
-      var puck = '<span class="puck">' + IC.check + '</span>', kc = '<span class="kc">' + (k + 1) + '</span>';
-      if (m) return '<button class="opt' + (a.c === k ? ' sel' : '') + '" data-opt="' + k + '">' + puck + kc + MOCK[c.m[k]] + '<span class="lab">' + esc(o[0]) + '</span><span class="desc">' + esc(o[1]) + '</span>' + pick + '</button>';
-      return '<button class="opt' + (a.c === k ? ' sel' : '') + '" data-opt="' + k + '">' + puck + '<span><span class="lab">' + esc(o[0]) + '</span>' + (o[1] ? '<span class="desc">' + esc(o[1]) + '</span>' : '') + '</span>' + pick + kc + '</button>';
-    }).join('');
+      var pick = k === 0 ? '<span class="pick">' + IC.spark + 'Agent\'s pick</span>' : '';
+      return '<button class="opt' + (a.c === k ? ' sel' : '') + '" data-opt="' + k + '"><span class="key">' + (k + 1) + '</span>' + (m ? MOCK[c.m[k]] : '') +
+        '<span class="txt"><span class="lab">' + esc(o[0]) + '</span>' + (o[1] ? '<span class="desc">' + esc(o[1]) + '</span>' : '') + '</span>' + pick + '</button>';
+    }).join('') +
+      '<div class="opt other' + (a.c === n ? ' sel' : '') + '" data-opt="' + n + '"><span class="key">' + (n + 1) + '</span><span class="txt"><label class="lab" for="own-' + i + '">Your own answer</label>' +
+      '<input class="own" id="own-' + i + '" type="text" maxlength="300" autocomplete="off" placeholder="Write it here. The agent checks it before using it."></span><span></span></div>';
     var el = document.createElement('div');
-    el.className = 'card k-' + c.k; el.dataset.i = i; el.dataset.pos = 3;
-    el.innerHTML = '<div class="stamp y">ACCEPT</div><div class="stamp b">BACK</div>' +
-      '<div class="eyebrow"><i></i>' + KIND[c.k] + '<span class="why">' + esc(c.t) + '</span><span class="n">' + esc(c.a) + (c.a ? ' · ' : '') + (i + 1) + '/' + N + '</span></div>' +
-      '<div class="q">' + esc(c.q) + '</div><p class="w">' + esc(c.w) + '</p>' +
+    el.className = 'card k-' + c.k; el.dataset.i = i;
+    el.innerHTML =
+      '<div class="meta"><span class="tag">' + TG[c.k] + KIND[c.k] + '</span><span class="why">' + esc(c.t) + '</span><span class="n">' + esc(c.a) + (c.a ? ' · ' : '') + (seq.indexOf(i) + 1) + ' of ' + N + '</span></div>' +
+      '<div class="q">' + esc(c.q) + '</div>' + (c.w ? '<p class="w">' + esc(c.w) + '</p>' : '') +
       '<div class="opts' + (m ? ' m' : '') + '">' + opts + '</div>' +
-      '<div class="rev' + (a.note ? ' on"' : '" inert') + '><div><textarea class="notet" maxlength="600" placeholder="A note on the option you picked. For a different answer altogether, use Ask and say what you want."></textarea></div></div>' +
-      '<div class="rev ask' + (a.ask ? ' on"' : '" inert') + '><div><textarea class="askt" maxlength="600" placeholder="Ask the agent about this card…"></textarea>' +
-      '<div class="askbar"><button class="gb" data-act="park"' + (a.ask.trim() ? '' : ' disabled') + '><span>Park for end</span></button>' +
-      (hostOn ? '<button class="asksend" data-act="ask-now"' + (a.ask.trim() ? '' : ' disabled') + '><span>Ask agent now</span><span class="kc">↵</span></button>' : '') +
-      '</div></div></div>';
-    $('.notet', el).value = a.note; $('.askt', el).value = a.ask;
+      '<div class="say' + (a.note ? ' on"' : '" inert') + '><div><textarea class="sayt" id="say-' + i + '" maxlength="600" aria-labelledby="sayl-' + i + '" placeholder="Anything the agent should know about this card"></textarea>' +
+      '<label class="sw"><input type="checkbox" class="park"' + (a.park ? ' checked' : '') + '><span><b class="sayl" id="sayl-' + i + '"></b> · needs a reply</span></label>' +
+      '<div class="askbar" hidden>' + (hostOn ? '<button class="gb" data-act="park">Park for end instead</button>' : '') + '</div></div></div>' +
+      '<div class="acts"><button class="gb" data-act="back">' + IC.back + '<span class="t">Back</span></button><button class="gb" data-act="note">' + IC.pen + '<span class="t">Note</span></button><span class="sp"></span>' +
+      '<button class="go" data-act="next"><span class="goLab">Accept</span><span class="kc">↵</span></button></div>';
+    $('.own', el).value = a.own; $('.sayt', el).value = a.note;
     return el;
   }
-  function order() {
-    var rest = open().filter(function (i) { return i !== cur; });
-    return [cur].concat(rest.filter(function (i) { return i > cur; }), rest.filter(function (i) { return i < cur; })).slice(0, 3);
+  function markSel() { var el = curEl(), a = show(cur); if (el) $$('.opt', el).forEach(function (o) { o.classList.toggle('sel', +o.dataset.opt === a.c); o.classList.remove('need'); }); }
+  function tidy() { var d = draft[cur], a = ans[cur]; if (d && d.c === a.c && d.own === a.own && d.note === a.note && d.park === a.park) delete draft[cur]; }
+
+  /* ---------- plan lines ---------- */
+  function lineInner(i) {
+    var c = cards[i], a = ans[i], s = state(i), mark, text, sub = '';
+    if (s === 'wait') { mark = '<span class="ring"></span>'; text = esc(c.q); sub = 'Asked only if “' + esc(cards[c.when.i].q) + '” gets option ' + c.when.is.map(function (x) { return x + 1; }).join(' or '); }
+    else if (a.done && parked(a)) { mark = IC.ask; text = esc(c.q); sub = 'Parked: ' + esc(one(a.note, 160)); }
+    else if (a.done) {
+      mark = IC.check; text = own(i, a) ? '<span class="ownt">Your own:</span> ' + esc(a.own) : esc(planText(i, a));
+      sub = noted(a) ? esc(one(a.note, 160)) : a.how === 'bulk' ? 'Ticked in the list' : a.how === 'restored' ? 'Restored from saved progress' : '';
+    } else { mark = TG[c.k]; text = esc(c.q); }
+    return '<span class="mark">' + mark + '</span><span class="lt">' + text + (sub ? '<small>' + sub + '</small>' : '') + '</span><span></span>';
   }
-  function sync(enter) {
-    var want = order();
-    Object.keys(els).forEach(function (k) { if (want.indexOf(+k) < 0) exit(+k, 'fade'); });
-    want.forEach(function (i, p) {
-      var el = els[i];
-      if (!el) {
-        el = els[i] = buildCard(i);
-        if (p === 0 && enter === 'left') { el.dataset.pos = 0; el.classList.add('pre'); }
-        stack.appendChild(el); void el.offsetWidth; el.classList.remove('pre');
-      }
-      el.dataset.pos = p; el.inert = p !== 0;
+  function itemClass(i) {
+    var a = ans[i], s = state(i);
+    return 'item k-' + cards[i].k + (cards[i].when ? ' kid' : '') + (view === 'deck' && i === cur ? ' open' : '') + (s === 'wait' ? ' wait' : a.done ? (parked(a) ? ' parked' : ' done') : ' open-q') + (i === fresh ? ' fresh' : '');
+  }
+
+  /* list layout: every card in place, the current one open */
+  function buildList() {
+    main.innerHTML = GROUPS.map(function (g) {
+      return '<section class="grp k-' + g + '" data-g="' + g + '"><h3 class="gh">' + TG[g] + KIND[g] + ' <span data-gn="' + g + '"></span></h3><div class="items"></div></section>';
+    }).join('');
+    seq.forEach(function (i) {
+      var it = document.createElement('div'); it.dataset.i = i;
+      it.innerHTML = '<button class="line" data-go="' + i + '"></button><div class="body"><div></div></div>';
+      $('[data-g="' + groupOf(i) + '"] .items', main).appendChild(it); items[i] = it;
     });
   }
-  function exit(i, dir) {
-    var el = els[i]; if (!el) return; delete els[i];
-    el.classList.remove('dragging', 'snap'); el.classList.add('gone', dir); el.style.transform = ''; el.inert = true;
-    $$('.stamp', el).forEach(function (s) { s.style.opacity = 0; });
-    setTimeout(function () { el.remove(); }, 380);
+  function syncList() {
+    if (!main.querySelector('.grp')) buildList();
+    seq.forEach(function (i) {
+      var it = items[i], s = state(i), isCur = view === 'deck' && i === cur, line = it.firstChild;
+      it.hidden = s === 'off' || !inF(i); it.className = itemClass(i);
+      line.innerHTML = lineInner(i); line.disabled = s !== 'on' || isCur;
+      it.lastChild.inert = !isCur;
+      if (isCur && !els[i]) { var el = els[i] = buildCard(i); it.lastChild.firstChild.innerHTML = ''; it.lastChild.firstChild.appendChild(el); }
+      if (!isCur && els[i]) {
+        var old = els[i]; delete els[i]; old.inert = true;
+        setTimeout(function () { if (old.parentNode && els[i] !== old) old.remove(); }, 260);
+      }
+    });
+    GROUPS.forEach(function (g) {
+      var list = seq.filter(function (i) { return groupOf(i) === g && state(i) !== 'off' && inF(i); });
+      var sec = $('[data-g="' + g + '"]', main); sec.hidden = !list.length;
+      var left = list.filter(function (i) { return state(i) === 'on' && !ans[i].done; }).length;
+      $('[data-gn="' + g + '"]', main).textContent = left ? left + ' open' : 'all decided';
+    });
+    var cel = curEl();
+    if (cel && fresh >= 0 && cel.scrollIntoView) cel.scrollIntoView({ block: 'nearest' });
   }
-  /* Edits live in a draft until the card is accepted. */
-  function save() {
-    var el = els[cur]; if (!el) return;
-    var note = $('.notet', el).value, ask = $('.askt', el).value, v = show(cur);
-    if (note !== v.note || ask !== v.ask) { var d = touch(cur); d.note = note; d.ask = ask; }
-    tidy();
+
+  /* one-card layout: the card, and the plan growing under it */
+  function syncSingle(dir) {
+    if (!main.querySelector('.stage')) main.innerHTML = '<div class="stage" id="stage"></div><section class="plan"><h3>The plan so far <span id="planN"></span></h3><ol id="plan"></ol></section>';
+    var stage = $('#stage'), old = $('.card:not(.leave)', stage);
+    if (view === 'deck' && (!old || +old.dataset.i !== cur || !els[cur])) {
+      if (old) { if (els[+old.dataset.i] === old) delete els[+old.dataset.i]; old.inert = true; old.classList.add('leave'); if (dir === 'back') old.classList.add('back'); setTimeout(function () { old.remove(); }, 220); }
+      var el = els[cur] = buildCard(cur); el.classList.add('enter'); if (dir === 'back') el.classList.add('back');
+      stage.appendChild(el); void el.offsetWidth; el.classList.remove('enter', 'back');
+    }
+    var done = seq.filter(function (i) { return ans[i].done && state(i) === 'on'; }).sort(function (x, y) { return ans[y].at - ans[x].at; });
+    $('#planN').textContent = done.length || '';
+    $('#plan').innerHTML = done.length ? done.map(function (i) {
+      return '<li class="pl k-' + cards[i].k + (parked(ans[i]) ? ' parked' : ' done') + (i === fresh ? ' fresh' : '') + '"><button class="line" data-go="' + i + '"' + (view === 'deck' && i === cur ? ' disabled' : '') + '>' + lineInner(i) + '</button></li>';
+    }).join('') : '<li class="empty">Each answer you accept lands here.</li>';
   }
-  function tidy() { var d2 = draft[cur], a = ans[cur]; if (d2 && d2.c === a.c && d2.note === a.note && d2.ask === a.ask) delete draft[cur]; }
+  function sync(dir) { if (layout === 'single') syncSingle(dir); else syncList(); chrome(); fresh = -1; }
+
+  /* ---------- moving through the round ---------- */
   /* Leaving a card without accepting it: an answered card goes back to its accepted answer. */
-  function leave() {
-    save(); tickCard(); cancelDrag();
-    if (ans[cur].done && draft[cur]) { delete draft[cur]; exit(cur, 'fade'); }
-  }
-  function commit(i, how) { var v = show(i); ans[i] = { c: v.c, note: v.note, ask: v.ask, done: true, how: how }; delete draft[i]; }
+  function leave() { tickCard(); if (ans[cur].done && draft[cur]) { delete draft[cur]; delete els[cur]; } }
+  function commit(i, how) { var v = show(i); ans[i] = { c: v.c, own: v.c === cards[i].o.length ? one(v.own, 300) : '', note: v.note, park: v.park, done: true, how: how, at: ++stamp }; delete draft[i]; }
   function advance() {
-    var list = open();
+    var list = open(filter);
     if (!list.length && filter !== 'all') { filter = 'all'; list = open(); }
     if (!list.length) return finish();
-    var nxt = list.filter(function (i) { return i > cur; })[0];
-    cur = nxt === undefined ? list[0] : nxt; cardStart = Date.now(); sync(); chrome();
+    var pos = seq.indexOf(cur), nxt = list.filter(function (i) { return seq.indexOf(i) > pos; })[0];
+    cur = nxt === undefined ? list[0] : nxt; cardStart = Date.now(); sync();
   }
   function accept() {
     if (busy || view !== 'deck') return;
-    save(); tickCard(); cancelDrag();
+    var a = show(cur), el = curEl();
+    if (a.c === cards[cur].o.length && !a.own.trim() && !parked(a)) { if (el) { var o = $('.other', el); o.classList.remove('need'); void o.offsetWidth; o.classList.add('need'); $('.own', el).focus({ preventScroll: true }); } return; }
+    tickCard();
     var i = cur; commit(i, 'read'); if (hist[hist.length - 1] !== i) hist.push(i);
-    exit(i, parked(ans[i]) ? 'up' : 'right'); advance(); saveLocal(); push();
+    fresh = i; advance(); saveLocal(); push();
   }
-  function go(i, enter, isBack) {
+  function go(i, isBack) {
     if (busy || sending || state(i) !== 'on') return;
     if (view === 'done') reopen(); else if (view === 'bulk') return; else { leave(); if (!isBack && i !== cur && hist[hist.length - 1] !== cur) hist.push(cur); }
-    cur = i; if (!inF(i)) filter = 'all'; cardStart = Date.now(); sync(enter); chrome();
+    cur = i; if (!inF(i)) filter = 'all'; cardStart = Date.now(); sync(isBack ? 'back' : '');
   }
   /* Back walks the cards you visited, newest first, and uses each entry once. */
   function backTarget() { for (var j = hist.length - 1; j >= 0; j--) if (hist[j] !== cur && state(hist[j]) === 'on') return j; return -1; }
-  function back() { var j = backTarget(); if (j < 0 || view !== 'deck') return; var t = hist[j]; hist.length = j; go(t, 'left', true); }
-  function choose(k) {
-    if (busy || view !== 'deck' || k >= cards[cur].o.length) return;
-    save(); touch(cur).c = k; tidy();
-    $$('.opt', els[cur]).forEach(function (o, j) { o.classList.toggle('sel', j === k); });
-    chrome();
-  }
-  function reveal(cls) {
-    if (view !== 'deck') return;
-    var t = $(cls, els[cur]), r = t.closest('.rev');
-    if (r.classList.contains('on') && !t.value.trim()) { r.classList.remove('on'); r.inert = true; root.focus({ preventScroll: true }); return; }
-    r.classList.add('on'); r.inert = false; t.focus({ preventScroll: true });
-  }
+  function back() { var j = backTarget(); if (j < 0 || view !== 'deck') return; var t = hist[j]; hist.length = j; go(t, true); }
   function submitCurrent() {
     if (busy || sending || view !== 'deck') return;
-    var q = els[cur] && $('.askt', els[cur]);
-    if (hostOn && q && q.value.trim()) return askNow();
+    if (hostOn && parked(show(cur))) return askNow();
     accept();
   }
+  function choose(k) {
+    if (busy || view !== 'deck' || k > cards[cur].o.length) return;
+    touch(cur).c = k; tidy(); markSel(); goLabel();
+    var el = curEl(); if (el && k === cards[cur].o.length) $('.own', el).focus({ preventScroll: true });
+  }
+  function reveal(park) {
+    var el = curEl(); if (view !== 'deck' || !el) return;
+    var box = $('.say', el);
+    /* The same key closes an empty box. */
+    if (box.classList.contains('on') && !$('.sayt', el).value.trim() && (park === undefined || park === show(cur).park)) { box.classList.remove('on'); box.inert = true; root.focus({ preventScroll: true }); return; }
+    box.classList.add('on'); box.inert = false;
+    if (park !== undefined) { $('.park', el).checked = park; touch(cur).park = park; tidy(); goLabel(); }
+    $('.sayt', el).focus({ preventScroll: true });
+  }
 
-  /* ---------- YOLO: a list the developer reads and confirms; only untouched "Wave through" cards ---------- */
+  /* ---------- Accept easy ones: a list the developer reads and confirms; only untouched "Wave through" cards ---------- */
   function openBulk() {
     if (busy || view !== 'deck') return;
-    save(); var list = bulkList(); if (!list.length) return chrome();
-    leave(); view = 'bulk'; Object.keys(els).forEach(function (k) { exit(+k, 'fade'); });
-    var s = document.createElement('div'); s.className = 'sheet k-safe'; s.id = 'sheet';
-    s.innerHTML = '<div class="eyebrow"><i></i>Wave through<span class="why">the agent marked these easy to change later</span></div>' +
-      '<div class="q">Which of these can go through as picked?</div><p class="w">Tick the ones you accept. Anything left unticked stays in the deck as a card. Ticked ones are reported to the agent as accepted from this list.</p>' +
+    var list = bulkList(); if (!list.length) return chrome();
+    leave(); view = 'bulk'; main.hidden = true;
+    var s = document.createElement('div'); s.className = 'batch k-safe'; s.id = 'batch';
+    s.innerHTML = '<div class="q">Which of these can go through as picked?</div><p class="w">The agent marked these easy to change later. Tick the ones you accept; the rest stay open. Ticked ones are reported to the agent as accepted from this list.</p>' +
       '<div class="blist">' + list.map(function (i) {
         var c = cards[i];
-        return '<label class="brow"><input type="checkbox" data-bulk="' + i + '"><span><b>' + esc(c.q) + '</b><span>' + IC.spark + '<em>' + esc(c.o[0][0]) + '</em>' + (c.o[0][1] ? ' · ' + esc(c.o[0][1]) : '') + '</span>' +
-          '<small>Instead of: ' + esc(c.o.slice(1).map(function (o) { return o[0]; }).join(', ')) + ((c.w || c.t) ? ' · ' + esc(c.w || c.t) : '') + '</small></span></label>';
+        return '<label class="brow"><input type="checkbox" data-bulk="' + i + '"><span><b>' + esc(c.q) + '</b><span><em>' + esc(c.o[0][0]) + '</em>' + (c.o[0][1] ? ' · ' + esc(c.o[0][1]) : '') + '</span>' +
+          '<span>Instead of: ' + esc(c.o.slice(1).map(function (o) { return o[0]; }).join(', ')) + '</span></span></label>';
       }).join('') + '</div>' +
-      '<div class="sheetbar"><button class="gb" data-act="bulk-cancel">' + IC.back + '<span>Not now</span></button>' +
-      '<button class="yolo holdb k-safe" id="holdb" disabled><span>' + IC.bolt + '<span class="hl2">Tick at least one</span></span><span class="fill" aria-hidden="true">' + IC.bolt + '<span class="hl2">Tick at least one</span></span></button></div>';
-    stack.appendChild(s); root.classList.add('is-bulk'); chrome();
+      '<div class="batchbar"><button class="gb" data-act="bulk-cancel">' + IC.back + '<span class="t">Not now</span></button>' +
+      '<button class="hold" id="holdb" disabled><span class="hl2">Tick at least one</span><span class="fill" aria-hidden="true"><span class="hl2">Tick at least one</span></span></button></div>';
+    main.parentNode.insertBefore(s, main); root.classList.add('is-bulk'); chrome();
     var b = $('#holdb');
-    function start() { if (holdT || b.disabled) return; b.classList.add('hold'); holdT = setTimeout(function () { holdT = null; b.classList.remove('hold'); confirmBulk(); }, 750); }
-    function stop() { b.classList.remove('hold'); if (holdT) { clearTimeout(holdT); holdT = null; } }
+    function start() { if (holdT || b.disabled) return; b.classList.add('on'); holdT = setTimeout(function () { holdT = null; b.classList.remove('on'); confirmBulk(); }, 750); }
+    function stop() { b.classList.remove('on'); if (holdT) { clearTimeout(holdT); holdT = null; } }
     b.addEventListener('pointerdown', function (e) { if (e.button === 0 && e.isPrimary !== false) start(); }); b.addEventListener('pointerup', stop); b.addEventListener('pointerleave', stop); b.addEventListener('pointercancel', stop); b.addEventListener('blur', stop);
     b.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); start(); } });
     b.addEventListener('keyup', stop);
@@ -617,8 +667,8 @@
   }
   function closeBulk() {
     if (holdT) { clearTimeout(holdT); holdT = null; }
-    var s = $('#sheet'); if (s) s.remove(); root.classList.remove('is-bulk'); view = 'deck'; cardStart = Date.now();
-    if (ans[cur].done || state(cur) !== 'on') advance(); else { sync(); chrome(); }
+    var s = $('#batch'); if (s) s.remove(); root.classList.remove('is-bulk'); main.hidden = false; view = 'deck'; cardStart = Date.now();
+    if (ans[cur].done || state(cur) !== 'on') advance(); else sync();
   }
   function confirmBulk() {
     if (view !== 'bulk') return;
@@ -627,22 +677,24 @@
   }
 
   /* ---------- summary and the text that goes back ---------- */
-  function pickText(c, a) { return 'option ' + (a.c + 1) + ', ' + c.o[a.c][0] + (one(a.note) ? ' (note: ' + one(a.note) + ')' : ''); }
-  function line() { return answersText() + '\n' + clockText(); }
+  function pickText(c, a) { return 'option ' + (a.c + 1) + ', ' + c.o[a.c][0] + (noted(a) ? ' (note: ' + one(a.note) + ')' : ''); }
+  function line() { return answersText() + '\n' + variantText() + '\n' + clockText(); }
+  function variantText() { return 'Deck layout when sent: ' + (layout === 'single' ? 'one card at a time' : 'list') + (switches ? ' (switched ' + switches + (switches === 1 ? ' time' : ' times') + ' this round)' : ''); }
   function clockText() {
     var per = cards.map(function (c, i) { return ms[i] > 0 ? c.id + ' ' + (ms[i] / 1000).toFixed(1) : null; }).filter(Boolean);
     return 'Page clock ' + fmt(acc) + (per.length ? '; seconds each card was on top: ' + per.join(', ') : '');
   }
   function answersText() {
-    var read = [], bulk = [], rest = [], chg = [], skip = [], park = [], wait = [];
-    cards.forEach(function (c, i) {
-      var a = ans[i], s = state(i), tag = a.how === 'restored' ? ' [restored from saved progress]' : '';
+    var read = [], bulk = [], rest = [], chg = [], mine = [], skip = [], park = [], wait = [];
+    seq.forEach(function (i) {
+      var c = cards[i], a = ans[i], s = state(i), tag = a.how === 'restored' ? ' [restored from saved progress]' : '';
       if (s === 'off') skip.push(c.id + ' (ruled out by ' + cards[c.when.i].id + ')');
       else if (s === 'wait') wait.push(c.id + ' (needs ' + cards[c.when.i].id + ')');
       else if (!a.done) wait.push(c.id + ' (not answered)');
       else if (parked(a)) park.push('- ' + c.id + ': ' + c.q + tag + '\n  Agent pick: option 1, ' + c.o[0][0] +
-        (changed(a) ? '\n  Leaning: ' + pickText(c, a) : '') + '\n  Question: ' + one(a.ask));
-      else if (changed(a)) chg.push('- ' + c.id + ': ' + pickText(c, a) + tag);
+        (a.c !== 0 ? '\n  Leaning: ' + (own(i, a) ? 'their own answer, ' + one(a.own) : pickText(c, a)) : '') + '\n  Question: ' + one(a.note));
+      else if (own(i, a)) mine.push('- ' + c.id + ': ' + c.q + tag + '\n  Their answer: ' + one(a.own) + (noted(a) ? '\n  Note: ' + one(a.note) : ''));
+      else if (changed(i, a)) chg.push('- ' + c.id + ': ' + pickText(c, a) + tag);
       else (a.how === 'bulk' ? bulk : a.how === 'restored' ? rest : read).push(c.id);
     });
     var L = ['Grill answers for round "' + R.id + '" (' + R.title + ')',
@@ -650,99 +702,59 @@
       'Accepted the agent pick by ticking it in a list of easy-to-change cards: ' + (bulk.join(', ') || 'none')];
     if (rest.length) L.push('Accepted earlier, restored from saved progress and not shown again: ' + rest.join(', '));
     L.push('Changed:' + (chg.length ? '\n' + chg.join('\n') : ' none'));
+    if (mine.length) L.push('Their own answers. Treat each as a proposal: check it, then use it, or ask that card again next round if it does not hold up:\n' + mine.join('\n'));
     if (skip.length) L.push('Not asked, no longer applies: ' + skip.join(', '));
     if (park.length) L.push('Parked. Answer each question in chat, then ask that card again:\n' + park.join('\n'));
     if (wait.length) L.push('Still open: ' + wait.join(', '));
     return L.join('\n');
   }
   function finish() {
-    if (view === 'done' || view === 'none' || open('all').length) return;
-    pause(); view = 'done'; Object.keys(els).forEach(function (k) { exit(+k, 'fade'); });
-    var n = { read: 0, bulk: 0, chg: 0, park: 0, restored: 0 };
-    var rows = cards.map(function (c, i) {
-      var a = ans[i], s = state(i), cls = '', v, small = '';
+    if (view === 'done' || view === 'none' || open().length) return;
+    pause(); view = 'done'; els = {}; items = {};
+    var n = { read: 0, bulk: 0, chg: 0, own: 0, park: 0 };
+    var rows = seq.map(function (i) {
+      var c = cards[i], a = ans[i], s = state(i), cls = '', v, small = '';
       if (s === 'off') { cls = ' dim'; v = 'Not asked'; small = 'ruled out by an earlier answer'; }
       else if (s === 'wait' || !a.done) { cls = ' dim'; v = 'Still open'; small = 'waits on a parked card'; }
-      else if (parked(a)) { n.park++; cls = ' prk'; v = 'Parked, you asked'; small = esc(a.ask) + (changed(a) ? ' · leaning ' + esc(c.o[a.c][0]) + (one(a.note) ? ' (' + esc(one(a.note)) + ')' : '') : ''); }
-      else if (changed(a)) { n.chg++; cls = ' chg'; v = esc(c.o[a.c][0]); small = esc(one(a.note)); }
-      else { n[a.how === 'bulk' ? 'bulk' : 'read']++; v = esc(c.o[a.c][0]); small = a.how === 'bulk' ? 'ticked in the list' : ''; }
-      if (s === 'on' && a.done && a.how === 'restored') { n.restored++; small = (small ? small + ' · ' : '') + 'restored from saved progress'; }
-      return '<button class="row k-' + c.k + cls + '" data-go="' + i + '"' + (s === 'on' ? '' : ' disabled') + ' style="animation-delay:' + Math.min(i * 28, 420) + 'ms"><i></i><span>' + esc(c.q) + '</span><span class="v">' + v + (small ? '<small>' + small + '</small>' : '') + '</span></button>';
+      else if (parked(a)) { n.park++; cls = ' prk'; v = 'Parked'; small = esc(one(a.note, 200)); }
+      else if (own(i, a)) { n.own++; cls = ' own'; v = esc(a.own); small = 'your own answer' + (noted(a) ? ' · ' + esc(one(a.note, 160)) : ''); }
+      else if (changed(i, a)) { n.chg++; v = esc(c.o[a.c][0]); small = (a.c ? 'changed' : 'agent\'s pick') + (noted(a) ? ' · ' + esc(one(a.note, 160)) : ''); }
+      else { n[a.how === 'bulk' ? 'bulk' : 'read']++; v = esc(c.o[a.c][0]); small = a.how === 'bulk' ? 'ticked in the list' : a.how === 'restored' ? 'restored from saved progress' : ''; }
+      var mark = s !== 'on' ? IC.skip : !a.done ? '<span class="ring"></span>' : parked(a) ? IC.ask : IC.check;
+      return '<button class="row k-' + c.k + cls + '" data-go="' + i + '"' + (s === 'on' ? '' : ' disabled') + '><span class="mark">' + mark + '</span><span>' + esc(c.q) + '</span><span class="v">' + v + (small ? '<small>' + small + '</small>' : '') + '</span></button>';
     }).join('');
-    var s = document.createElement('div'); s.className = 'sum k-safe'; s.id = 'sum';
-    s.innerHTML = '<div class="bits"></div><div class="eyebrow"><i></i>Round complete<span class="why">' + fmt(acc) + ' on the page clock</span></div><div class="q">Check, then send.</div>' +
-      '<div class="stats"><div class="stat"><b>' + n.read + '</b><span>accepted on a card' + (n.restored ? ', ' + n.restored + ' restored' : '') + '</span></div><div class="stat"><b>' + n.bulk + '</b><span>ticked in the list</span></div>' +
-      '<div class="stat"><b>' + n.chg + '</b><span>changed by you</span></div><div class="stat"><b>' + n.park + '</b><span>parked with a question</span></div></div>' +
-      '<div class="rows">' + rows + '</div><textarea class="out" id="out" readonly></textarea>' +
-      '<div class="sumbar"><span id="sumHint">Click a row to reopen it.</span><span class="sumbtns"><button class="gb" data-act="copy">Copy</button>' +
-      (hostOn ? '<button class="go" data-act="send" style="padding-right:20px"' + (sentOnce && sentText === answersText() ? ' disabled>Sent' : '>' + (sentOnce ? 'Send the changes' : 'Send to agent')) + '</button>' : '') + '</span></div>';
-    $('#out', s).value = line();
-    stack.appendChild(s); root.classList.add('is-done'); chrome(); confetti($('.bits', s));
+    var bits = [[n.read, 'accepted'], [n.bulk, 'ticked in the list'], [n.chg, 'changed'], [n.own, 'your own'], [n.park, 'parked']].filter(function (x, k) { return x[0] || k === 0; });
+    main.innerHTML = '<div class="sum" id="sum"><div class="q">Check, then send.</div><p class="counts">' + bits.map(function (x) { return '<b>' + x[0] + '</b> ' + x[1]; }).join(' · ') + ' · ' + fmt(acc) + ' on the page clock</p>' +
+      '<div class="rows">' + rows + '</div><textarea class="out" id="out" readonly aria-label="The message that goes to the agent"></textarea>' +
+      '<div class="sumbar"><span id="sumHint">Click a line to change it.</span><span class="sumbtns"><button class="gb" data-act="copy">Copy</button>' +
+      (hostOn ? '<button class="go" data-act="send"' + (sentOnce && sentText === answersText() ? ' disabled>Sent' : '>' + (sentOnce ? 'Send the changes' : 'Send to agent')) + '</button>' : '') + '</span></div></div>';
+    $('#out').value = line();
+    root.classList.add('is-done'); chrome();
   }
-  function reopen() { var s = $('#sum'); if (s) s.remove(); root.classList.remove('is-done'); view = 'deck'; begin(); }
-  function confetti(box) {
-    if (!box.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    var cols = ['var(--k-you)', 'var(--k-look)', 'var(--k-safe)', 'var(--k-ask)', 'var(--fg)'];
-    for (var i = 0; i < 44; i++) {
-      var b = document.createElement('s'); b.style.background = cols[i % 5]; box.appendChild(b);
-      var ang = (Math.random() - .5) * Math.PI * 1.1, v = 130 + Math.random() * 230, x = Math.sin(ang) * v, y = -Math.cos(ang) * v * .55;
-      b.animate([{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: 'translate(' + x + 'px,' + y + 'px) rotate(' + (Math.random() * 500 - 250) + 'deg)', opacity: 1, offset: .35 },
-        { transform: 'translate(' + x * 1.25 + 'px,' + (y + 300) + 'px) rotate(' + (Math.random() * 900 - 450) + 'deg)', opacity: 0 }],
-        { duration: 1100 + Math.random() * 500, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' });
-    }
-  }
+  function reopen() { main.innerHTML = ''; root.classList.remove('is-done'); view = 'deck'; begin(); }
 
-  /* ---------- pointer: flick ---------- */
-  function cancelDrag() {
-    if (!drag) return; var d = drag; drag = null;
-    d.el.classList.remove('dragging'); $$('.stamp', d.el).forEach(function (s) { s.style.opacity = 0; });
-    if (d.on) { d.el.classList.add('snap'); d.el.style.transform = ''; }
-  }
-  root.addEventListener('pointerdown', function (e) {
-    var card = e.target.closest('.card[data-pos="0"]:not(.gone)');
-    if (!card || busy || drag || view !== 'deck' || e.button !== 0 || e.isPrimary === false || e.target.closest('textarea')) return;
-    drag = { x: e.clientX, t: Date.now(), el: card, on: false, id: e.pointerId, dx: 0 };
-  });
-  window.addEventListener('pointermove', function (e) {
-    if (!drag || e.pointerId !== drag.id) return;
-    if (e.pointerType === 'mouse' && !(e.buttons & 1)) return cancelDrag();
-    var dx = e.clientX - drag.x; if (dx < 0 && backTarget() < 0) dx *= .22; drag.dx = dx;
-    if (!drag.on && Math.abs(dx) > 8) { drag.on = true; try { drag.el.setPointerCapture(drag.id); } catch (err) {} drag.el.classList.remove('snap'); drag.el.classList.add('dragging'); }
-    if (!drag.on) return;
-    drag.el.style.transform = 'translateX(' + dx + 'px) rotate(' + (dx / 30) + 'deg)';
-    var p = Math.min(1, Math.abs(dx) / 110);
-    $('.stamp.y', drag.el).style.opacity = dx > 0 ? p : 0; $('.stamp.b', drag.el).style.opacity = dx < 0 && backTarget() >= 0 ? p : 0;
-  });
-  window.addEventListener('pointerup', function (e) {
-    if (!drag || e.pointerId !== drag.id) return;
-    var d = drag; if (!d.on) { drag = null; return; }
-    var v = Math.abs(d.dx) / Math.max(1, Date.now() - d.t), flick = v > .5 && Math.abs(d.dx) > 40;
-    if (d.dx > 110 || (d.dx > 0 && flick)) { drag = null; d.el.classList.remove('dragging'); return accept(); }
-    var goBack = backTarget() >= 0 && (d.dx < -110 || (d.dx < 0 && flick));
-    cancelDrag(); if (goBack) back();
-  });
-  window.addEventListener('pointercancel', function (e) { if (drag && e.pointerId === drag.id) cancelDrag(); });
-  window.addEventListener('blur', cancelDrag);
-
-  /* ---------- clicks and keys ---------- */
+  /* ---------- clicks, typing and keys ---------- */
   root.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-opt],[data-act],[data-go],[data-filter]'); if (!t || busy || t.disabled) return;
+    var t = e.target.closest('[data-opt],[data-act],[data-go],[data-layout],[data-filter]'); if (!t || busy || t.disabled) return;
     var act = t.dataset.act;
     if (sending && act !== 'copy') return;
     if (act === 'start') return startGate();
     if (act === 'resume') return resumeGate(t);
-    if (t.dataset.opt !== undefined) { if (t.closest('.card') !== els[cur]) return; choose(+t.dataset.opt); }
-    else if (t.dataset.filter) { if (view !== 'deck') return; leave(); filter = t.dataset.filter; var l = open(); if (l.length && (!inF(cur) || ans[cur].done)) cur = l[0]; cardStart = Date.now(); sync(); chrome(); }
-    else if (t.dataset.go !== undefined) go(+t.dataset.go, +t.dataset.go < cur || view === 'done' ? 'left' : '');
+    if (t.dataset.layout) return switchLayout(t.dataset.layout);
+    if (t.dataset.filter) return setFilter(t.dataset.filter);
+    if (t.dataset.opt !== undefined) {
+      if (t.closest('.card') !== curEl()) return;
+      var k = +t.dataset.opt; if (k === cards[cur].o.length) { if (show(cur).c !== k || e.target.tagName !== 'INPUT') choose(k); return; }
+      choose(k);
+    }
+    else if (t.dataset.go !== undefined) go(+t.dataset.go, view !== 'done' && seq.indexOf(+t.dataset.go) < seq.indexOf(cur));
     else if (act === 'next') submitCurrent();
     else if (act === 'park') accept();
-    else if (act === 'ask-now') return askNow();
     else if (act === 'back') back();
-    else if (act === 'note') return reveal('.notet');
-    else if (act === 'ask') return reveal('.askt');
+    else if (act === 'note') return reveal();
     else if (act === 'bulk') openBulk();
     else if (act === 'bulk-cancel') closeBulk();
-    else if (act === 'summary') { if (view === 'deck' && !open('all').length) { leave(); finish(); } return; }
+    else if (act === 'summary') { if (view === 'deck' && !open().length) { leave(); finish(); } return; }
     else if (act === 'send') return send(t);
     else if (act === 'copy') {
       var o = $('#out'); o.focus(); o.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (err) {}
@@ -752,11 +764,20 @@
     }
     if (view === 'deck') root.focus({ preventScroll: true });
   });
-  root.addEventListener('input', function (e) { if (view === 'deck' && e.target.tagName === 'TEXTAREA') { save(); chrome(); } });
+  root.addEventListener('input', function (e) {
+    if (view !== 'deck') return;
+    var t = e.target, n = cards[cur].o.length;
+    if (t.classList.contains('own')) { var d = touch(cur); d.own = t.value; if (d.c !== n) { d.c = n; markSel(); } }
+    else if (t.classList.contains('sayt')) touch(cur).note = t.value;
+    else return;
+    tidy(); chrome();
+  });
+  root.addEventListener('change', function (e) { if (view === 'deck' && e.target.classList.contains('park')) { touch(cur).park = e.target.checked; tidy(); chrome(); } });
+  root.addEventListener('focusin', function (e) { if (view === 'deck' && e.target.classList.contains('own') && e.target.closest('.card') === curEl() && show(cur).c !== cards[cur].o.length) choose(cards[cur].o.length); });
   document.addEventListener('keydown', function (e) {
-    if (view !== 'deck' || busy || e.metaKey || e.ctrlKey || e.altKey || e.isComposing || (drag && drag.on)) return;
-    var t = e.target, ta = t && t.tagName === 'TEXTAREA';
-    if (ta) {
+    if (view !== 'deck' || busy || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+    var t = e.target, typing = t && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && t.type === 'text'));
+    if (typing) {
       if (e.key === 'Escape') { t.blur(); root.focus({ preventScroll: true }); e.preventDefault(); }
       else if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!e.repeat) submitCurrent(); }
       return;
@@ -767,12 +788,14 @@
     if (e.repeat) return;
     if (e.key === 'ArrowLeft' || e.key === 'Backspace') { e.preventDefault(); back(); }
     else if (/^[1-9]$/.test(e.key)) { e.preventDefault(); choose(+e.key - 1); }
-    else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); reveal('.notet'); }
-    else if (e.key === '?' || e.key === '/') { e.preventDefault(); reveal('.askt'); }
+    else if (e.key === 'o' || e.key === 'O') { e.preventDefault(); choose(cards[cur].o.length); }
+    else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); reveal(false); }
+    else if (e.key === 'l' || e.key === 'L') { e.preventDefault(); switchLayout(layout === 'single' ? 'list' : 'single'); }
+    else if (e.key === '?' || e.key === '/') { e.preventDefault(); reveal(true); }
   });
 
   /* ---------- MCP Apps host bridge (optional): round in, answers out ---------- */
-  var hostWin = window.parent !== window ? window.parent : null, hostOn = false, hostCaps = {}, rpcId = 1, pending = {}, pushT = null;
+  var hostWin = window.parent !== window ? window.parent : null, hostOn = false, hostCaps = {}, rpcId = 1, pending = {};
   function post(m) { hostWin.postMessage(m, '*'); }
   function notify(method, params) { post({ jsonrpc: '2.0', method: method, params: params || {} }); }
   function request(method, params, timeout) {
@@ -784,17 +807,18 @@
   }
   function hostNote(text) { var h = $('#hostline'); if (h) h.textContent = text; }
   function applyCtx(ctx) {
-    if (ctx.theme === 'light' || ctx.theme === 'dark') document.documentElement.style.colorScheme = ctx.theme;
+    if (ctx.theme === 'light' || ctx.theme === 'dark') { html.style.colorScheme = ctx.theme; html.dataset.theme = ctx.theme; }
     var vars = ctx.styles && ctx.styles.variables;
-    if (vars && typeof vars === 'object') Object.keys(vars).forEach(function (k) { if (/^--[\w-]+$/.test(k) && typeof vars[k] === 'string') document.documentElement.style.setProperty(k, vars[k]); });
+    if (vars && typeof vars === 'object') Object.keys(vars).forEach(function (k) { if (/^--[\w-]+$/.test(k) && typeof vars[k] === 'string') html.style.setProperty(k, vars[k]); });
   }
   /* The round is drawn only once the tool's own result is known: a refused round shows nothing to answer, and an old
      round is not started silently, because a fresh page would overwrite progress saved by an earlier one. */
   var waiting = null, lastResult = null, gated = null;
+  function resultText(res) { return typeof res.content === 'string' ? res.content : JSON.stringify(res.content || '').replace(/\\"/g, '"'); }
   function shownAt(res) {
     if (!res) return 0;
     if (res.structuredContent && typeof res.structuredContent.shownAt === 'number') return res.structuredContent.shownAt;
-    var m = /"shownAt"\s*:\s*(\d{10,})/.exec(typeof res.content === 'string' ? res.content : JSON.stringify(res.content || '').replace(/\\"/g, '"'));
+    var m = /"shownAt"\s*:\s*(\d{10,})/.exec(resultText(res));
     return m ? +m[1] : 0;
   }
   var REFUSED = 'The tool refused this round, so there is nothing to answer here.';
@@ -814,20 +838,18 @@
     var v = validate(w.args.round); if (!v.ok) return problem(v.problems);
     var prior = w.args.answers && typeof w.args.answers === 'object' && Object.keys(w.args.answers).length ? w.args.answers : null;
     roundStamp = shownAt(lastResult);
-    var localState = loadLocal(v, roundStamp);
-    if (localState && localState.answers && Object.keys(localState.answers).length) return boot(v, prior, localState);
+    var local = loadLocal(v, roundStamp);
+    if (local && local.answers && Object.keys(local.answers).length) return boot(v, prior, local);
     var age = roundStamp ? Date.now() - roundStamp : 0;
     if (age > 20000) {
-      var mins = Math.round(age / 60000);
-      var when = mins < 1 ? 'a moment ago' : 'about ' + mins + ' minute' + (mins === 1 ? '' : 's') + ' ago';
-      gated = { v: v, prior: prior }; view = 'none'; said = true;
+      var mins = Math.round(age / 60000), when = mins < 1 ? 'a moment ago' : 'about ' + mins + ' minute' + (mins === 1 ? '' : 's') + ' ago';
       var startLabel = prior ? 'Continue from the restored answers' : 'Start from the beginning';
+      gated = { v: v, prior: prior }; view = 'none'; said = true;
       root.innerHTML = '<div class="hd"><div class="t">' + esc(v.title) + '<small>' + v.cards.length + ' cards</small></div></div><div class="gate"><p>' +
         (prior ? 'This round was reopened ' + when + '. If you answered more cards before switching away, resume to restore them; continuing here replaces unsent answers.'
                : 'This round was sent ' + when + '. If you already answered some cards before switching away, resume to bring them back; starting over resets unsent answers.') + '</p>' +
-        '<div class="gatebtns">' +
-        (hostOn ? '<button class="go" data-act="resume" style="padding-right:20px">Resume saved progress</button><button class="gb" data-act="start">' + startLabel + '</button>'
-                : '<button class="go" data-act="start" style="padding-right:20px">' + startLabel + '</button>') +
+        '<div class="gatebtns">' + (hostOn ? '<button class="go" data-act="resume">Resume saved progress</button><button class="gb" data-act="start">' + startLabel + '</button>'
+                                          : '<button class="go" data-act="start">' + startLabel + '</button>') +
         '</div></div><div class="hostline" id="hostline"></div>';
       return;
     }
@@ -836,20 +858,11 @@
   function startGate() { var g = gated; gated = null; if (g) boot(g.v, g.prior); }
   function resumeGate(btn) {
     if (!gated || !hostOn || sending) return;
-    var g = gated; sending = true; btn.disabled = true;
-    var sb = $('[data-act="start"]'); if (sb) sb.disabled = true;
+    var g = gated, sb = $('[data-act="start"]'); sending = true; btn.disabled = true; if (sb) sb.disabled = true;
     hostNote('Waiting for you to confirm…');
-    var msg = 'Reopen grill round "' + g.v.id + '" (' + g.v.title + ') with my saved draft progress so I can continue where I left off.';
-    request('ui/message', { role: 'user', content: [{ type: 'text', text: msg }] }, 0)
-      .then(function (res) {
-        if (res && res.isError) throw new Error('the host did not accept it');
-        btn.textContent = 'Requested';
-        hostNote('Asked the agent to reopen this round with your saved progress.');
-      })
-      .catch(function (err) {
-        btn.disabled = false;
-        hostNote('Not sent (' + err.message + '). Try again, or start from the beginning.');
-      })
+    request('ui/message', { role: 'user', content: [{ type: 'text', text: 'Reopen grill round "' + g.v.id + '" (' + g.v.title + ') with my saved draft progress so I can continue where I left off.' }] }, 0)
+      .then(function (res) { if (res && res.isError) throw new Error('the host did not accept it'); btn.textContent = 'Requested'; hostNote('Asked the agent to reopen this round with your saved progress.'); })
+      .catch(function (err) { btn.disabled = false; hostNote('Not sent (' + err.message + '). Try again, or start from the beginning.'); })
       .then(function () { sending = false; if (sb) sb.disabled = false; });
   }
   if (hostWin) window.addEventListener('message', function (ev) {
@@ -863,21 +876,42 @@
       else post(m.method === 'ping' ? { jsonrpc: '2.0', id: m.id, result: {} } : { jsonrpc: '2.0', id: m.id, error: { code: -32601, message: 'Method not found' } });
     }
   });
+  /* A saved answer, cut to the given note, question and own-answer lengths. */
+  function entry(i, x, noteLen, askLen, ownLen, label) {
+    var mine = own(i, x), e = { c: x.c }; if (label) e.o = mine ? 'Other' : cards[i].o[x.c][0];
+    if (mine) e.own = one(x.own, ownLen);
+    if (noted(x) && noteLen) e.note = one(x.note, noteLen);
+    if (parked(x)) e.ask = askLen ? one(x.note, askLen) : '(question not saved)';
+    return e;
+  }
+  /* Ask the agent about the current card right away without losing progress on answered cards. */
+  function askNow() {
+    if (!hostOn || sending || view !== 'deck') return;
+    var c = cards[cur], v = show(cur), q = one(v.note, 600);
+    if (!v.park || !q) return;
+    if (ans.some(function (x) { return x.done; })) push();
+    sending = true; root.classList.add('is-sending'); goLabel();
+    var lines = ['Question about grill round "' + R.id + '" (' + R.title + '), card "' + c.id + '": ' + c.q, 'Agent pick: option 1, ' + c.o[0][0]];
+    if (v.c !== 0) lines.push('My leaning: ' + (v.c === c.o.length ? 'my own answer, ' + one(v.own) : pickText(c, v)));
+    lines.push('Question: ' + q, '', 'Please answer this briefly in chat, then reopen round "' + R.id + '" with my saved draft progress (omitting "' + c.id + '" so I can answer it next).');
+    hostNote('Waiting for you to confirm your question…');
+    flush().then(function () { return request('ui/message', { role: 'user', content: [{ type: 'text', text: lines.join('\n') }] }, 0); })
+      .then(function (res) {
+        if (res && res.isError) throw new Error('the host did not accept it');
+        hostNote('Question sent to the agent. Continue in the reopened deck after it replies.');
+      })
+      .catch(function (err) { hostNote('Question not sent (' + err.message + '). Try again, or use Park for end to send it with your answers.'); })
+      .then(function () { sending = false; root.classList.remove('is-sending'); goLabel(); });
+  }
   /* Progress goes to the thread's model context: no prompt, replaced on every save, always whole JSON under the host's byte cap. */
   function progress() {
     var head = 'Draft snapshot of grill deck progress for round "' + R.id + '". It exists only so the deck can be reopened: call the tool again with the same round and these answers. ' +
       'Ignore it once the user has sent a message starting \'Grill answers for round "' + R.id + '"\' or has moved on.\n';
-    /* note length, question length, keep option labels */
-    var passes = [[600, 600, true], [200, 200, true], [60, 60, true], [0, 60, true], [0, 20, false], [0, 0, false]];
+    /* note length, question length, own-answer length, keep option labels */
+    var passes = [[600, 600, 300, true], [200, 200, 300, true], [60, 60, 200, true], [0, 60, 120, true], [0, 20, 60, false], [0, 0, 40, false]];
     for (var k = 0; k < passes.length; k++) {
       var a = Object.create(null), ps = passes[k];
-      cards.forEach(function (c, i) {
-        var x = ans[i]; if (!x.done || state(i) !== 'on') return;
-        var e = { c: x.c }; if (ps[2]) e.o = c.o[x.c][0];
-        if (ps[0] && x.note.trim()) e.note = one(x.note, ps[0]);
-        if (x.ask.trim()) e.ask = ps[1] ? one(x.ask, ps[1]) : '(question not saved)';
-        a[c.id] = e;
-      });
+      cards.forEach(function (c, i) { var x = ans[i]; if (x.done && state(i) === 'on') a[c.id] = entry(i, x, ps[0], ps[1], ps[2], ps[3]); });
       var text = head + JSON.stringify(k === 0 ? { round: R.id, answers: a } : { round: R.id, trimmed: true, answers: a });
       if (new TextEncoder().encode(text).length <= 15500) return text;
     }
@@ -899,40 +933,6 @@
     if (!hostOn || !hostCaps.updateModelContext || view === 'none' || sending) return;
     dirty = true; writeCtx(function () { if (!dirty) return undefined; dirty = false; return progress(); });
   }
-  /* Ask the agent about the current card right away without losing progress on already-answered cards. */
-  function askNow() {
-    if (!hostOn || sending || view !== 'deck') return;
-    save();
-    var c = cards[cur], v = show(cur), q = one(v.ask, 600);
-    if (!q) return;
-    if (ans.some(function (x) { return x.done; })) push();
-    sending = true; root.classList.add('is-sending'); goLabel();
-    var nextBtn = $('[data-act="next"]'); if (nextBtn) nextBtn.disabled = true;
-    var lines = [
-      'Question about grill round "' + R.id + '" (' + R.title + '), card "' + c.id + '": ' + c.q,
-      'Agent pick: option 1, ' + c.o[0][0]
-    ];
-    if (changed(v)) lines.push('My leaning: ' + pickText(c, v));
-    lines.push('Question: ' + q);
-    lines.push('');
-    lines.push('Please answer this briefly in chat, then reopen round "' + R.id + '" with my saved draft progress (omitting "' + c.id + '" so I can answer it next).');
-    hostNote('Waiting for you to confirm your question…');
-    flush().then(function () { return request('ui/message', { role: 'user', content: [{ type: 'text', text: lines.join('\n') }] }, 0); })
-      .then(function (res) {
-        if (res && res.isError) throw new Error('the host did not accept it');
-        var ab = els[cur] && $('[data-act="ask-now"] span', els[cur]);
-        if (ab) ab.textContent = 'Sent';
-        hostNote('Question sent to the agent. Continue in the reopened deck after it replies.');
-      })
-      .catch(function (err) {
-        hostNote('Question not sent (' + err.message + '). Try again, or click Park for end to send it with your answers.');
-      })
-      .then(function () {
-        sending = false; root.classList.remove('is-sending');
-        if (nextBtn) nextBtn.disabled = false;
-        goLabel();
-      });
-  }
   /* One message, confirmed by the developer in the host. Nothing can be edited while it is pending, and the saved
      draft is cleared only after the host says the message went. */
   function send(btn) {
@@ -951,26 +951,29 @@
   }
   function startHost() {
     if (!hostWin) return Promise.reject(new Error('no host'));
-    return request('ui/initialize', { protocolVersion: '2026-01-26', appInfo: { name: 'grill-deck', version: '0.5.0' }, appCapabilities: { availableDisplayModes: ['inline'] } }, 10000).then(function (init) {
+    return request('ui/initialize', { protocolVersion: '2026-01-26', appInfo: { name: 'grill-deck', version: '0.6.0' }, appCapabilities: { availableDisplayModes: ['inline'] } }, 10000).then(function (init) {
       hostOn = true; hostCaps = (init && init.hostCapabilities) || {}; applyCtx((init && init.hostContext) || {});
       notify('ui/notifications/initialized');
       var last = -1; new ResizeObserver(function () {
-        var r = document.documentElement.getBoundingClientRect(), h = Math.ceil(r.height); if (h === last) return; last = h;
+        var r = html.getBoundingClientRect(), h = Math.ceil(r.height); if (h === last) return; last = h;
         notify('ui/notifications/size-changed', { width: Math.ceil(r.width), height: h });
-      }).observe(document.documentElement);
+      }).observe(html);
     });
   }
 
   /* ---------- start ---------- */
-  var fixture = null;
+  var qs = new URLSearchParams(location.search), fixture = null, saved = null;
+  if (qs.get('theme') === 'light' || qs.get('theme') === 'dark') html.dataset.theme = qs.get('theme');
+  try { saved = localStorage.getItem(LAYOUT_KEY); } catch (err) {}
+  setLayout(qs.get('layout') || saved);
   try { fixture = JSON.parse(document.getElementById('round').textContent || 'null'); } catch (err) { fixture = null; }
-  if (fixture && Array.isArray(fixture.cards)) { var fv = validate(fixture); if (fv.ok) boot(fv); else problem(fv.problems); }
+  if (fixture && Array.isArray(fixture.cards)) { var fv = validate(fixture); if (fv.ok) boot(fv, null); else problem(fv.problems); }
   else root.innerHTML = '<div class="hd"><div class="t">Grill deck<small>Waiting for the round…</small></div></div>';
-  startHost().then(function () { if (view === 'done') { var s = $('#sum'); if (s) { s.remove(); view = 'deck'; root.classList.remove('is-done'); finish(); } } },
+  startHost().then(function () { if (view === 'done') { view = 'deck'; root.classList.remove('is-done'); finish(); } },
     function () { if (!R && !said && !waiting) problem(['No round was given to this page.']); });
 
-  window.__grill = { accept: accept, go: go, back: back, choose: choose, openBulk: openBulk, confirmBulk: confirmBulk, closeBulk: closeBulk, finish: finish, line: function () { return line(); },
-    peek: function () { return { cur: cur, view: view, filter: filter, ans: ans, draft: draft, ms: ms, hist: hist, states: cards.map(function (c, i) { return state(i); }), ids: cards.map(function (c) { return c.id; }), acc: acc, elapsed: elapsed() }; } };
+  window.__grill = { layout: switchLayout, filter: setFilter, accept: accept, go: go, back: back, choose: choose, openBulk: openBulk, confirmBulk: confirmBulk, closeBulk: closeBulk, finish: finish, line: function () { return line(); },
+    peek: function () { return { cur: cur, view: view, layout: layout, switches: switches, filter: filter, seq: seq, ans: ans, draft: draft, ms: ms, hist: hist, states: cards.map(function (c, i) { return state(i); }), ids: cards.map(function (c) { return c.id; }), acc: acc, elapsed: elapsed() }; } };
 })();
 </script>
 </body>

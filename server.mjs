@@ -12,7 +12,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 /** Mockup names the page can draw. Keep in step with MOCK in deck.html. */
 const MOCKUPS = ["full", "sheet", "inline", "list", "grid", "split", "tabs", "modal"];
 
-const server = new McpServer({ name: "grill-deck", version: "0.5.0" });
+const server = new McpServer({ name: "grill-deck", version: "0.6.0" });
 
 const DECK_PATH = join(here, "deck.html");
 const DECK_URI = "ui://grill-deck/deck.html";
@@ -32,6 +32,10 @@ const card = z.strictObject({
   q: line(240).describe("The question, one plain sentence, no project jargon."),
   w: z.string().max(300).optional().describe("One line of reasoning for your pick."),
   o: z.array(z.tuple([line(90), z.string().max(140)])).min(2).max(4).describe("Options as [label, detail]. The first is your pick."),
+  p: z.array(line(160)).optional().describe(
+    "Optional, one per option: the decision as a short sentence, e.g. 'Build the frontend in Solid with Vite'. " +
+      "The deck shows the chosen one as a line of the plan taking shape. Without it, the line is the area and the option label.",
+  ),
   m: z.array(z.enum(MOCKUPS)).optional().describe(
     "Optional built-in mockups, one per option. Phone: full (detail page), sheet (bottom sheet), inline (expands in a list). " +
       "Screen: list, grid, split (sidebar and content), tabs, modal.",
@@ -51,6 +55,7 @@ const answers = z.record(
   z.strictObject({
     c: z.number().int().min(0).describe("Index of the chosen option."),
     o: z.string().max(200).describe("Label of the chosen option, exactly as saved. An answer whose label no longer matches is dropped."),
+    own: z.string().trim().min(1).max(300).optional().describe("The user's own answer, when c is one past the last option."),
     note: z.string().max(600).optional(),
     ask: z.string().max(600).optional().describe("The user's question, for a parked card."),
   }),
@@ -62,7 +67,7 @@ const norm = (text) => text.replace(/\s+/g, " ").trim();
 const normRound = (given) => ({
   ...given,
   title: norm(given.title),
-  cards: given.cards.map((c) => ({ ...c, q: norm(c.q), t: norm(c.t), o: c.o.map(([label, detail]) => [norm(label), norm(detail)]) })),
+  cards: given.cards.map((c) => ({ ...c, q: norm(c.q), t: norm(c.t), o: c.o.map(([label, detail]) => [norm(label), norm(detail)]), ...(c.p && { p: c.p.map(norm) }) })),
 });
 
 function roundProblems({ cards }) {
@@ -73,6 +78,7 @@ function roundProblems({ cards }) {
     if (seen.has(c.id)) problems.push(`cards[${n}].id "${c.id}" is used twice`);
     if (new Set(c.o.map((o) => o[0])).size !== c.o.length) problems.push(`cards[${n}].o has two options with the same label`);
     if (c.m && c.m.length !== c.o.length) problems.push(`cards[${n}].m needs one mockup per option`);
+    if (c.p && c.p.length !== c.o.length) problems.push(`cards[${n}].p needs one sentence per option`);
     if (c.when) {
       const parent = seen.get(c.when.id);
       if (!parent) problems.push(`cards[${n}].when.id "${c.when.id}" is not an earlier card`);
@@ -94,7 +100,9 @@ function sortAnswers({ cards }, saved = {}) {
   const dropped = [];
   for (const [cardId, answer] of Object.entries(saved)) {
     const c = byId.get(cardId);
-    if (c && answer.c < c.o.length && norm(answer.o) === c.o[answer.c][0]) kept[cardId] = answer;
+    const picked = c && answer.c < c.o.length && norm(answer.o) === c.o[answer.c][0];
+    const theirOwn = c && answer.c === c.o.length && answer.own;
+    if (picked || theirOwn) kept[cardId] = answer;
     else dropped.push(cardId);
   }
   return { kept, dropped };
@@ -105,7 +113,8 @@ function asText(given, kept = {}) {
   const lines = given.cards.map((c, n) => {
     const dep = c.when ? ` (only if ${c.when.id} is option ${[c.when.is].flat().map((i) => i + 1).join(" or ")})` : "";
     const a = kept[c.id];
-    const had = !a ? "" : a.ask ? `\n   Parked earlier with the question: ${a.ask}` : `\n   Already answered: option ${a.c + 1}${a.note ? ` (note: ${a.note})` : ""}. Do not ask again.`;
+    const was = a && (a.c === c.o.length ? `their own answer "${a.own}"` : `option ${a.c + 1}`);
+    const had = !a ? "" : a.ask ? `\n   Parked earlier with the question: ${a.ask}` : `\n   Already answered: ${was}${a.note ? ` (note: ${a.note})` : ""}. Do not ask again.`;
     return `${n + 1}. [${c.id}] ${c.q}${dep}\n   ${c.o.map((o, i) => `${i + 1}) ${o[0]}${i === 0 ? " (pick)" : ""}`).join("  ")}${had}`;
   });
   return (
@@ -143,7 +152,7 @@ registerAppTool(
       "questions that do not depend on each other, or that say what they depend on with `when`. Ask free-text and " +
       "multi-choice questions in chat instead. After calling this, end your turn: the answers arrive as the user's next " +
       "message, starting with 'Grill answers for round'. Cards the user accepted by ticking them in a list got less attention " +
-      "than cards answered one by one. Call this from the top-level agent: a subagent's call shows no deck. To reopen a " +
+      "than cards answered one by one. The user can also write their own answer to any card; treat it as a proposal to check. Call this from the top-level agent: a subagent's call shows no deck. To reopen a " +
       "round, call again with the same round and the `answers` already given.",
     inputSchema: z.strictObject({ round, answers: answers.optional() }),
     annotations: { readOnlyHint: true, openWorldHint: false },
