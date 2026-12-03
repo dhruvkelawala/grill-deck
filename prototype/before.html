@@ -1,0 +1,852 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grill deck</title>
+<style>
+  @property --glow { syntax: "<color>"; inherits: true; initial-value: transparent; }
+  :root {
+    --fg: var(--foreground, var(--color-text-primary, #f1f1f4));
+    --bg: var(--background, var(--color-background-primary, #0c0c10));
+    --dim: var(--muted-foreground, var(--color-text-secondary, #9b9ba8));
+    --paper: var(--card, var(--color-background-secondary, #17171d));
+    --main: var(--primary, var(--color-text-info, #7c8cff));
+    --main-fg: var(--primary-foreground, #0b0b10);
+    --r: var(--radius, var(--border-radius-lg, var(--border-radius-md, 12px)));
+    --k-you: var(--warning, #f5a742);
+    --k-look: var(--info, #5aa9ff);
+    --k-safe: var(--success, #3ecf8e);
+    --k-ask: #a78bfa;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+    --tint: color-mix(in oklab, var(--fg) 6%, transparent);
+    --tint-2: color-mix(in oklab, var(--fg) 10%, transparent);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif); color: var(--fg); font-size: 14px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; -webkit-tap-highlight-color: transparent; }
+  button:focus-visible, textarea:focus-visible { outline: 2px solid var(--main); outline-offset: 2px; }
+  svg { display: block; }
+  .k-you { --k: var(--k-you); } .k-look { --k: var(--k-look); } .k-safe { --k: var(--k-safe); } .k-all { --k: var(--fg); }
+
+  /* stage */
+  .gd { position: relative; isolation: isolate; overflow: hidden; outline: none; border-radius: var(--r); padding: 16px;
+    background: radial-gradient(85% 62% at 50% -6%, color-mix(in oklab, var(--glow) 24%, transparent), transparent 72%), color-mix(in oklab, var(--paper) 55%, var(--bg));
+    box-shadow: inset 0 0 0 1px var(--tint); transition: --glow .6s ease; }
+  .gd::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: .55;
+    background-image: radial-gradient(color-mix(in oklab, var(--fg) 16%, transparent) 1px, transparent 1.2px); background-size: 18px 18px;
+    -webkit-mask-image: linear-gradient(#000, transparent 62%); mask-image: linear-gradient(#000, transparent 62%); }
+
+  .hd { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .hd .t { font-weight: 650; font-size: 14px; letter-spacing: -.005em; }
+  .hd .t small { display: block; font-weight: 450; font-size: 12px; color: var(--dim); letter-spacing: 0; }
+  .hd .c { text-align: right; font-variant-numeric: tabular-nums; }
+  .hd .c b { font-size: 22px; font-weight: 700; letter-spacing: -.02em; line-height: 1; }
+  .hd .c span { color: var(--dim); font-size: 12px; margin-left: 4px; }
+  .hd .c small { display: block; color: var(--dim); font-size: 12px; font-family: var(--font-mono, ui-monospace, monospace); }
+
+  .tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .seg { position: relative; display: inline-flex; padding: 3px; border-radius: 999px; background: var(--tint); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .seg button, .seg .hl span { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 550; white-space: nowrap; color: var(--dim); }
+  .seg i { width: 7px; height: 7px; border-radius: 50%; background: var(--k); }
+  .seg b { font-weight: 500; font-variant-numeric: tabular-nums; opacity: .7; }
+  .seg button { transition: transform .14s var(--ease-out); }
+  .seg button:active { transform: scale(.96); }
+  .seg button:disabled { opacity: .45; cursor: default; }
+  .seg .hl { position: absolute; inset: 3px; display: inline-flex; pointer-events: none; border-radius: 999px; background: var(--paper); box-shadow: 0 1px 2px rgba(0,0,0,.25), inset 0 0 0 1px var(--tint-2);
+    clip-path: inset(0 100% 0 0 round 999px); transition: clip-path .28s var(--ease-out); }
+  .seg .hl span { color: var(--fg); }
+
+  .yolo { position: relative; border-radius: 999px; background: var(--tint-2); font-weight: 800; font-style: italic; letter-spacing: .03em; user-select: none; touch-action: none; transition: transform .16s var(--ease-out), opacity .2s ease; }
+  .yolo:active { transform: scale(.96); }
+  .yolo:disabled { opacity: .35; cursor: default; }
+  .yolo > span { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px 8px 11px; }
+  .yolo em { font-style: normal; font-weight: 550; letter-spacing: 0; font-size: 12px; opacity: .7; font-variant-numeric: tabular-nums; }
+  .yolo .fill { position: absolute; inset: 0; border-radius: inherit; color: #14110a; background: linear-gradient(90deg, var(--k-you), color-mix(in oklab, var(--k-you) 40%, var(--k-ask)));
+    clip-path: inset(0 100% 0 0 round 999px); transition: clip-path .2s var(--ease-out); }
+  .yolo.hold .fill { clip-path: inset(0 0 0 0 round 999px); transition: clip-path .75s linear; }
+  .yolo svg { width: 14px; height: 14px; }
+
+  .trail { display: flex; gap: 5px; margin: 14px 1px 18px; }
+  .pip { position: relative; flex: 1; height: 6px; border-radius: 3px; background: color-mix(in oklab, var(--k) 26%, transparent); transition: transform .22s var(--ease-out), background-color .2s ease, opacity .2s ease; }
+  .pip::before { content: ""; position: absolute; inset: -9px 0; }
+  .pip.done { background: var(--k); }
+  .pip.changed { background: var(--fg); }
+  .pip.parked { background: var(--k-ask); }
+  .pip.now { transform: scaleY(2); }
+  .pip.off { opacity: .22; }
+  .pip:disabled { cursor: default; }
+
+  /* the stack */
+  .deck { padding-bottom: 24px; }
+  .stack { position: relative; min-height: 120px; }
+  .card { position: absolute; inset: 0; z-index: 1; border-radius: 20px; padding: 22px 22px 16px; background: var(--paper); pointer-events: none;
+    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--fg) 9%, transparent), inset 0 0 0 1px var(--tint), 0 22px 44px -26px rgba(0,0,0,.55), 0 3px 8px -2px rgba(0,0,0,.18);
+    transform-origin: 50% 100%; transition: transform .34s var(--ease-out), opacity .26s ease; }
+  .card > * { transition: opacity .22s ease; }
+  .card[data-pos="0"] { position: relative; inset: auto; z-index: 3; pointer-events: auto; touch-action: pan-y; }
+  .card[data-pos="1"] { z-index: 2; transform: translateY(11px) scale(.955); }
+  .card[data-pos="2"] { transform: translateY(22px) scale(.91); opacity: .6; }
+  .card[data-pos="3"] { transform: translateY(30px) scale(.875); opacity: 0; }
+  .card:not([data-pos="0"]) > * { opacity: 0; }
+  .card.dragging { transition: none; cursor: grabbing; }
+  .card.snap { transition: transform .42s var(--ease-spring); }
+  .card.pre { transition: none; transform: translateX(-46%) rotate(-7deg); opacity: 0; }
+  .card.gone { position: absolute; inset: 0 0 auto 0; z-index: 5; pointer-events: none; opacity: 0; transition: transform .3s var(--ease-out), opacity .22s ease-out; }
+  .card.gone.right { transform: translateX(62%) rotate(9deg); }
+  .card.gone.up { transform: translateY(-46%) scale(.9) rotate(-3deg); }
+  .card.gone.yolo { transform: translate(44%, -62%) rotate(16deg) scale(.86); transition-duration: .34s, .3s; }
+  .card.gone.fade { transition-duration: .12s; }
+  .noanim, .noanim * { transition: none !important; }
+
+  .eyebrow { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 650; color: var(--k); }
+  .eyebrow i { width: 7px; height: 7px; border-radius: 50%; background: var(--k); box-shadow: 0 0 0 4px color-mix(in oklab, var(--k) 22%, transparent); }
+  .eyebrow .why { color: var(--dim); font-weight: 480; }
+  .eyebrow .n { margin-left: auto; color: var(--dim); font-weight: 480; font-variant-numeric: tabular-nums; }
+  .q { font-size: 26px; line-height: 1.14; font-weight: 680; letter-spacing: -.022em; margin: 14px 0 6px; text-wrap: balance; }
+  .w { color: var(--dim); margin: 0 0 16px; max-width: 58ch; text-wrap: pretty; }
+
+  .opts { display: grid; gap: 8px; }
+  .opt { position: relative; display: grid; grid-template-columns: 20px 1fr auto 22px; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 13px 14px; border-radius: 14px; background: var(--tint);
+    transition: transform .14s var(--ease-out), background-color .16s ease, box-shadow .16s ease; }
+  .opt:active { transform: scale(.985); }
+  .opt.sel { background: color-mix(in oklab, var(--main) 15%, transparent); box-shadow: inset 0 0 0 1.5px var(--main); }
+  .puck { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--fg) 30%, transparent); transition: background-color .16s ease, box-shadow .16s ease; }
+  .puck svg { width: 12px; height: 12px; color: var(--main-fg); opacity: 0; transform: scale(.6); transition: transform .22s var(--ease-spring), opacity .14s ease; }
+  .sel .puck { background: var(--main); box-shadow: none; }
+  .sel .puck svg { opacity: 1; transform: none; }
+  .lab { font-weight: 620; font-size: 15px; letter-spacing: -.005em; }
+  .desc { display: block; color: var(--dim); font-size: 13px; }
+  .pick { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 650; color: var(--main); white-space: nowrap; }
+  .pick svg { width: 11px; height: 11px; }
+  .kc { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 6px; background: var(--tint-2); color: var(--dim); font-family: var(--font-mono, ui-monospace, monospace); font-size: 11px; font-weight: 500; }
+
+  .opts.m { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .sc { width: 132px; height: 92px; border-radius: 10px; padding: 8px; display: flex; gap: 5px; position: relative; overflow: hidden; background: color-mix(in oklab, var(--bg) 70%, var(--paper)); box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--fg) 26%, transparent); }
+  .sc.col, .sc .side, .sc .main { flex-direction: column; display: flex; gap: 5px; }
+  .sc.wrap { flex-wrap: wrap; align-content: flex-start; }
+  .sc u { display: block; height: 9px; border-radius: 3px; background: var(--tint-2); flex: none; }
+  .sc u.t { height: 6px; width: 52%; background: color-mix(in oklab, var(--fg) 45%, transparent); }
+  .sc b { display: block; border-radius: 5px; background: var(--tint-2); flex: 1; min-height: 0; }
+  .sc.wrap b { flex: none; width: calc((100% - 10px) / 3); height: 34px; }
+  .sc .hi { background: var(--main); }
+  .sc .side { width: 30%; } .sc .main { flex: 1; }
+  .sc .tabs { display: flex; gap: 4px; } .sc .tabs u { flex: 1; }
+  .sc.dimmed > u { opacity: .45; }
+  .sc .dlg { position: absolute; left: 22%; right: 22%; top: 24%; padding: 7px; border-radius: 7px; display: flex; flex-direction: column; gap: 4px; background: var(--paper); box-shadow: 0 6px 16px -4px rgba(0,0,0,.55), inset 0 0 0 1px var(--tint-2); }
+  .opts.m .opt { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 6px; padding: 18px 10px 14px; }
+  .opts.m .puck { position: absolute; top: 10px; left: 10px; }
+  .opts.m .kc { position: absolute; top: 10px; right: 10px; }
+  .opts.m .lab { margin-top: 6px; }
+  .opts.m .pick { min-height: 16px; }
+  .ph { width: 86px; height: 150px; border-radius: 15px; padding: 9px 7px; display: flex; flex-direction: column; gap: 5px; overflow: hidden; position: relative; background: color-mix(in oklab, var(--bg) 70%, var(--paper)); box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--fg) 26%, transparent); }
+  .ph u { display: block; height: 10px; border-radius: 4px; background: var(--tint-2); }
+  .ph u.hi { background: var(--main); }
+  .ph u.t { height: 6px; width: 52%; background: color-mix(in oklab, var(--fg) 45%, transparent); }
+  .ph u.s { height: 5px; margin-left: 9px; background: color-mix(in oklab, var(--main) 50%, transparent); }
+  .ph .sheet { position: absolute; left: 2px; right: 2px; bottom: 2px; height: 56%; border-radius: 11px 11px 13px 13px; padding: 9px 6px; display: flex; flex-direction: column; gap: 5px; background: var(--paper); box-shadow: 0 -8px 16px -8px rgba(0,0,0,.5), inset 0 1px 0 var(--tint-2); }
+  .ph .sheet::before { content: ""; width: 20px; height: 3px; border-radius: 2px; background: var(--tint-2); align-self: center; margin-top: -4px; }
+  .ph .bk { font-size: 8px; font-weight: 700; color: var(--main); line-height: 1; }
+
+  .rev { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .26s var(--ease-out), opacity .2s ease; }
+  .rev.on { grid-template-rows: 1fr; opacity: 1; }
+  .rev > div { overflow: hidden; }
+  .rev textarea { display: block; width: 100%; min-height: 56px; margin-top: 10px; resize: vertical; font: inherit; color: var(--fg); background: var(--tint); border: 0; border-radius: 12px; padding: 10px 12px; user-select: text; }
+  .rev textarea::placeholder { color: var(--dim); }
+  .rev.ask textarea { background: color-mix(in oklab, var(--k-ask) 13%, transparent); }
+  .rev.ask textarea:focus-visible { outline-color: var(--k-ask); }
+
+  .stamp { position: absolute; top: 18px; padding: 4px 11px; border-radius: 9px; font-weight: 800; font-size: 13px; letter-spacing: .1em; border: 2px solid currentColor; background: var(--paper); opacity: 0; pointer-events: none; transition: none !important; }
+  .stamp.y { left: 18px; color: var(--k-safe); transform: rotate(-9deg); }
+  .stamp.b { right: 18px; color: var(--dim); transform: rotate(9deg); }
+
+  .dock { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; }
+  .dock .l { display: flex; gap: 2px; margin-left: -8px; flex-wrap: wrap; }
+  .gb { display: inline-flex; align-items: center; gap: 6px; padding: 8px 11px; border-radius: 999px; color: var(--dim); font-weight: 550; transition: transform .14s var(--ease-out), background-color .16s ease, color .16s ease; }
+  .gb svg { width: 15px; height: 15px; }
+  .gb:active { transform: scale(.96); }
+  .gb:disabled { opacity: .35; cursor: default; }
+  .gb.askb { color: var(--k-ask); }
+  .go { display: inline-flex; align-items: center; gap: 10px; padding: 10px 11px 10px 20px; border-radius: 999px; background: var(--fg); color: var(--bg); font-weight: 700; font-size: 15px; letter-spacing: -.005em;
+    box-shadow: 0 10px 22px -12px color-mix(in oklab, var(--fg) 70%, transparent); transition: transform .14s var(--ease-out); }
+  .go:active { transform: scale(.96); }
+  .go .kc { background: color-mix(in oklab, var(--bg) 16%, transparent); color: inherit; }
+  @media (hover: hover) and (pointer: fine) {
+    .opt:not(.sel):hover { background: var(--tint-2); }
+    .gb:not(:disabled):hover { background: var(--tint); color: var(--fg); }
+    .gb.askb:hover { color: var(--k-ask); }
+    .seg button:not(:disabled):hover { color: var(--fg); }
+    .row:hover { background: var(--tint); }
+  }
+  .keys { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 14px; color: var(--dim); font-size: 12px; }
+  .keys span { display: inline-flex; align-items: center; gap: 6px; }
+  .is-done .tools, .is-done .dock, .is-done .keys { display: none; }
+  .is-done .deck { padding-bottom: 0; }
+
+  /* summary */
+  .sum { position: relative; border-radius: 20px; padding: 22px; background: var(--paper); box-shadow: inset 0 1px 0 color-mix(in oklab, var(--fg) 9%, transparent), inset 0 0 0 1px var(--tint), 0 22px 44px -26px rgba(0,0,0,.55); }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 16px 0 14px; }
+  .stat { border-radius: 14px; padding: 12px 14px; background: var(--tint); }
+  .stat b { display: block; font-size: 28px; line-height: 1.05; font-weight: 720; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--dim); font-size: 12px; }
+  .rows { display: grid; gap: 1px; margin-bottom: 14px; }
+  .row { display: grid; grid-template-columns: 8px 1fr auto; gap: 11px; align-items: baseline; width: 100%; text-align: left; padding: 6px 8px; margin: 0 -8px; border-radius: 9px; width: calc(100% + 16px);
+    opacity: 0; transform: translateY(6px); animation: rise .34s var(--ease-out) forwards; transition: background-color .16s ease; }
+  .row i { width: 7px; height: 7px; border-radius: 50%; background: var(--k); align-self: center; }
+  .row .v { font-weight: 620; text-align: right; }
+  .row.chg .v::before { content: "changed · "; font-weight: 480; color: var(--dim); }
+  .row.prk .v { color: var(--k-ask); }
+  .row small { display: block; color: var(--dim); font-weight: 450; }
+  @keyframes rise { to { opacity: 1; transform: none; } }
+  .out { display: block; width: 100%; min-height: 88px; resize: vertical; font-family: var(--font-mono, ui-monospace, monospace); font-size: 12px; color: var(--fg); background: var(--tint); border: 0; border-radius: 12px; padding: 12px; }
+  .sumbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; color: var(--dim); font-size: 12px; }
+  .bits { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: inherit; }
+  .bits s { position: absolute; left: 50%; top: 34px; width: 7px; height: 11px; border-radius: 2px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card, .card.gone, .card.snap { transition: opacity .2s ease; }
+    .card.gone.right, .card.gone.up, .card.gone.yolo, .card.pre { transform: none; }
+    .row { animation-duration: .01s; }
+    .bits { display: none; }
+  }
+  @media (max-width: 520px) {
+    .q { font-size: 21px; } .opts.m { grid-template-columns: 1fr; } .stats { grid-template-columns: 1fr 1fr; }
+    .card { padding: 18px 16px 14px; } .keys { display: none; } .gb span { display: none; }
+  }
+
+  /* v4: validation notice, YOLO list, dependent cards, host status */
+  .notice { margin-top: 12px; padding: 9px 12px; border-radius: 10px; font-size: 12px; background: color-mix(in oklab, var(--k-you) 15%, transparent); }
+  .hostline { margin-top: 10px; font-size: 12px; color: var(--dim); }
+  .hostline:empty { display: none; }
+  .gb[hidden] { display: none; }
+  .is-sending .rows { pointer-events: none; opacity: .55; }
+  .brow small { display: block; color: var(--dim); font-size: 12px; margin-top: 2px; }
+  .gate { margin-top: 14px; padding: 18px; border-radius: 16px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--tint); }
+  .gate p { margin: 0 0 14px; color: var(--dim); }
+  .pip.skip { opacity: .16; background: var(--fg); }
+  .yolo:not(.holdb) > span { cursor: pointer; }
+  .sheet { position: relative; border-radius: 20px; padding: 22px; background: var(--paper); box-shadow: inset 0 1px 0 color-mix(in oklab, var(--fg) 9%, transparent), inset 0 0 0 1px var(--tint), 0 22px 44px -26px rgba(0,0,0,.55); animation: rise .3s var(--ease-out); }
+  .blist { display: grid; gap: 6px; margin: 2px 0 18px; }
+  .brow { display: grid; grid-template-columns: 20px 1fr; gap: 12px; align-items: start; padding: 12px 14px; border-radius: 14px; background: var(--tint); cursor: pointer; transition: background-color .16s ease, transform .14s var(--ease-out); }
+  .brow:active { transform: scale(.99); }
+  .brow input { appearance: none; -webkit-appearance: none; width: 20px; height: 20px; margin: 1px 0 0; border-radius: 6px; display: grid; place-items: center; cursor: pointer; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--fg) 30%, transparent); transition: background-color .16s ease, box-shadow .16s ease; }
+  .brow input:checked { background: var(--k-safe); box-shadow: none; }
+  .brow input:checked::after { content: ""; width: 10px; height: 5px; border-left: 2px solid #06140d; border-bottom: 2px solid #06140d; transform: translateY(-1px) rotate(-45deg); }
+  .brow input:focus-visible { outline: 2px solid var(--main); outline-offset: 2px; }
+  .brow b { font-weight: 620; font-size: 15px; }
+  .brow > span > span { display: flex; align-items: center; gap: 6px; color: var(--dim); font-size: 13px; margin-top: 2px; }
+  .brow svg { width: 11px; height: 11px; color: var(--main); flex: none; }
+  .brow em { font-style: normal; color: var(--fg); font-weight: 560; }
+  .sheetbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .holdb { font-style: normal; letter-spacing: 0; font-weight: 700; font-size: 15px; background: color-mix(in oklab, var(--k-safe) 22%, transparent); }
+  .holdb > span { padding: 11px 20px 11px 16px; }
+  .holdb .fill { background: var(--k-safe); color: #06140d; }
+  .sumbtns { display: inline-flex; align-items: center; gap: 6px; }
+  .row.dim { opacity: .45; }
+  .row:disabled { cursor: default; }
+  .is-bulk .tools, .is-bulk .dock, .is-bulk .keys { display: none; }
+  .is-bulk .deck { padding-bottom: 0; }
+  @media (hover: hover) and (pointer: fine) { .brow:hover { background: var(--tint-2); } }
+</style>
+</head>
+<body>
+<div class="gd" id="app" tabindex="0"></div>
+
+<!-- Standalone fixture. Inside an MCP Apps host the round arrives as the tool's `round` argument and this block is
+     served empty. Agent-written text must never be substituted into this page as HTML. -->
+<script id="round" type="application/json">
+{"id":"capability-dashboard-v1","title":"Capability dashboard v1","cards":[
+{"id":"stack","a":"Stack","k":"you","t":"Hard to undo","q":"Lock the frontend stack?","w":"Typed components reviewers can read; the 3D scene stays isolated.","o":[["Solid + TypeScript, CSS Modules, Three.js, Vite","Served by the existing Hono service"],["Change one layer","Say which in a note"]]},
+{"id":"access","a":"Access","k":"you","t":"Hard to undo","q":"Who can open the dashboard?","w":"Tailscale keeps access simple if everyone who needs it already has it.","o":[["Tailscale only","No sign-in to build"],["Any teammate, via browser sign-in","Works for people without Tailscale"]]},
+{"id":"signin-id","when":{"id":"access","is":1},"a":"Access","k":"look","t":"Some rework to change","q":"What do people type to sign in?","w":"An email resolves to exactly one Slack account.","o":[["Work email","Mario sends a one-time PIN in Slack"],["Name","Needs a picker when names clash"],["Either","More to build and test"]]},
+{"id":"signin-who","when":{"id":"access","is":1},"a":"Access","k":"you","t":"Decides who sees team data","q":"Who is allowed to sign in?","w":"Seeing the dashboard is separate from being allowed to chat with Mario.","o":[["Every active, full Slack member","No guests, bots or deactivated accounts"],["Only people on Mario's DM allowlist","Smaller audience"]]},
+{"id":"session","when":{"id":"access","is":1},"a":"Access","k":"look","t":"Security setting","q":"How long does a browser stay signed in?","w":"People who leave the workspace lose access before the session ends.","o":[["7 days",""],["14 days",""],["30 days",""]]},
+{"id":"pin","when":{"id":"access","is":1},"a":"Access","k":"look","t":"Security setting","q":"When does a login PIN expire?","w":"Single use; resend replaces the old code.","o":[["10 minutes",""],["5 minutes",""],["30 minutes",""]]},
+{"id":"phone","a":"Phone","k":"look","t":"Adds work","q":"Does v1 work fully on phones?","w":"Teammates will open the link from Slack on mobile.","o":[["Yes, everything","Login, Powers, audiences, conditions"],["Desktop only for v1","Phones get a notice"]]},
+{"id":"phone-tap","when":{"id":"phone","is":0},"a":"Phone","k":"you","t":"Your taste","q":"On a phone, what happens when you tap a Power?","w":"The catalog stays easy to browse and details get room to read.","m":["full","sheet","inline"],"o":[["Full-width detail page","Back returns to the catalog"],["Bottom sheet","Catalog stays visible behind"],["Expand in place","Details open inside the list"]]},
+{"id":"mario-fallback","a":"Content","k":"safe","t":"Easy to change","q":"If the 3D Mario can't load, what shows?","w":"The header stays the same and browsing works straight away.","o":[["A still portrait","Also shown while loading"],["Nothing","Header without Mario"]]},
+{"id":"disabled-routines","a":"Content","k":"safe","t":"Easy to change","q":"Do disabled routines appear?","w":"People can discover them without thinking they are running.","o":[["Yes, labelled Disabled","Left out of active counts"],["No, hide them",""]]},
+{"id":"crm-guidance","a":"Content","k":"safe","t":"Easy to change","q":"Where does 'remember CRM guidance' live?","w":"Avoids a new tile for a small capability.","o":[["Inside Draft Customer.io campaigns","With a note that an owner approves guidance"],["Its own Power tile",""]]},
+{"id":"place-count","a":"Content","k":"look","t":"Agent is less sure","q":"Does a place count if a Power works there for only some people?","w":"'3 places' then means coverage, not access for everyone.","o":[["Yes, count it once","Details show who can use it"],["No, only places open to everyone",""]]},
+{"id":"stale-data","a":"Content","k":"safe","t":"Easy to change","q":"If status data can't refresh, what shows?","w":"Never show misleading zeros.","o":[["Last known values, marked Stale","With a 'Last updated' time"],["Blank it out","Show Unavailable"]]},
+{"id":"share-link","a":"Content","k":"look","t":"Adds work","q":"Does each Power get its own shareable link?","w":"The link lands on that Power.","o":[["Yes",""],["No",""]]},
+{"id":"mario-asset","a":"Finish","k":"you","t":"Your taste","q":"What is the final Mario asset?","w":"Matches the approved portrait; reviewed visually during the build.","o":[["3D head with subtle idle motion","Still image when reduced motion is on"],["Still image only",""]]},
+{"id":"checklist","a":"Finish","k":"you","t":"Final sign-off","q":"Approve the v1 acceptance checklist?","w":"UI as decided above, access as decided above, accurate Powers and counts, stale states, keyboard access, read-only.","o":[["Approve",""],["Change something","Say what in a note"]]}
+]}
+</script>
+
+<script>
+(function () {
+  var root = document.getElementById('app');
+  var KIND = { all: 'All', you: 'Needs you', look: 'Worth a look', safe: 'Wave through' };
+  var FILTERS = ['all', 'you', 'look', 'safe'];
+  var IC = {
+    check: '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.4 5 8.8l4.5-5.4"/></svg>',
+    spark: '<svg viewBox="0 0 12 12" fill="currentColor"><path d="M6 0l1.4 4.6L12 6 7.4 7.4 6 12 4.6 7.4 0 6l4.6-1.4z"/></svg>',
+    back: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3.5 5 8l4.5 4.5"/></svg>',
+    pen: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.8 2.7l2.5 2.5L5.6 12.9l-3.1.6.6-3.1z"/></svg>',
+    ask: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 3.5h11v7.5H8.2L5 13.6V11H2.5z"/></svg>',
+    bolt: '<svg viewBox="0 0 14 14" fill="currentColor"><path d="M8.2 0 2 8h3.6L4.8 14 11 6H7.4z"/></svg>'
+  };
+  var MOCK = {
+    full: '<div class="ph"><div class="bk">‹ Back</div><u class="t"></u><u class="hi"></u><u></u><u></u><u></u></div>',
+    sheet: '<div class="ph"><u class="t"></u><u></u><u></u><u></u><div class="sheet"><u class="hi"></u><u></u><u></u></div></div>',
+    inline: '<div class="ph"><u class="t"></u><u></u><u class="hi"></u><u class="s"></u><u class="s"></u><u></u><u></u></div>',
+    list: '<div class="sc col"><u class="t"></u><u></u><u class="hi"></u><u></u><u></u></div>',
+    grid: '<div class="sc wrap"><b></b><b class="hi"></b><b></b><b></b><b></b><b></b></div>',
+    split: '<div class="sc"><div class="side"><u class="t"></u><u></u><u class="hi"></u><u></u></div><div class="main"><u class="t"></u><b></b></div></div>',
+    tabs: '<div class="sc col"><div class="tabs"><u class="hi"></u><u></u><u></u></div><b></b></div>',
+    modal: '<div class="sc col dimmed"><u class="t"></u><u></u><u></u><u></u><div class="dlg"><u class="t"></u><u></u><u class="hi"></u></div></div>'
+  };
+  function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function fmt(ms) { var s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+  function one(v, max) { return typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max || 600) : ''; }
+  function ident(v) { return one(v, 48).replace(/[^\w.-]/g, ''); }
+  function $(s, el) { return (el || root).querySelector(s); }
+  function $$(s, el) { return Array.prototype.slice.call((el || root).querySelectorAll(s)); }
+
+  /* ---------- the round: validated before anything is drawn ---------- */
+  function validate(raw) {
+    var problems = [], cards = [], ids = Object.create(null);
+    if (!raw || typeof raw !== 'object' || !Array.isArray(raw.cards)) return { ok: false, problems: ['The round has no list of cards.'] };
+    raw.cards.slice(0, 40).forEach(function (c, n) {
+      var where = 'Card ' + (n + 1);
+      if (!c || typeof c !== 'object') return problems.push(where + ' is not a card, so it was left out.');
+      var id = ident(c.id) || 'card-' + (n + 1);
+      if (ids[id] !== undefined) return problems.push(where + ' repeats the id "' + id + '", so it was left out.');
+      var q = one(c.q, 240);
+      if (!q) return problems.push(where + ' has no question, so it was left out.');
+      var o = (Array.isArray(c.o) ? c.o : []).slice(0, 4).map(function (x) { return Array.isArray(x) ? [one(x[0], 90), one(x[1], 140)] : [one(x, 90), '']; }).filter(function (x) { return x[0]; });
+      if (o.length < 2) return problems.push(where + ' has fewer than two options, so it was left out.');
+      var seen = Object.create(null);
+      if (o.some(function (x) { var d = seen[x[0]]; seen[x[0]] = 1; return d; })) return problems.push(where + ' has two options with the same label, so it was left out.');
+      var k = c.k === 'you' || c.k === 'look' || c.k === 'safe' ? c.k : 'you';
+      if (k !== c.k) problems.push(where + ' had no valid category, so it is treated as "Needs you".');
+      var card = { id: id, a: one(c.a, 30), k: k, t: one(c.t, 60), q: q, w: one(c.w, 300), o: o };
+      if (Array.isArray(c.m) && c.m.length === o.length && c.m.every(function (m) { return typeof m === 'string' && has(MOCK, m); })) card.m = c.m.slice();
+      if (c.when && typeof c.when === 'object') {
+        var p = ident(c.when.id), isv = Array.isArray(c.when.is) ? c.when.is : [c.when.is];
+        if (ids[p] !== undefined && isv.length && isv.every(function (n) { return Number.isInteger(n) && n >= 0 && n < cards[ids[p]].o.length; })) card.when = { i: ids[p], is: isv.slice() };
+        else problems.push(where + ' depends on a card that is not earlier in the round, so it is always asked.');
+      }
+      ids[id] = cards.length; cards.push(card);
+    });
+    if (raw.cards.length > 40) problems.push('Only the first 40 cards are shown.');
+    if (!cards.length) problems.push('No usable cards were found.');
+    return { ok: cards.length > 0, id: ident(raw.id) || 'round', title: one(raw.title, 80) || 'Decisions', cards: cards, problems: problems };
+  }
+
+  /* ---------- state ---------- */
+  var R = null, cards = [], N = 0, ans = [], draft = {}, ms = [], hist = [], els = {}, parent = [];
+  var cur = 0, view = 'none', filter = 'all', busy = false, drag = null, holdT = null;
+  var acc = 0, runStart = 0, cardStart = 0, tick = null, sentOnce = false, sentText = '', sending = false, stack = null;
+
+  function show(i) { return draft[i] || ans[i]; }
+  function touch(i) { if (!draft[i]) draft[i] = { c: ans[i].c, note: ans[i].note, ask: ans[i].ask }; return draft[i]; }
+  function changed(a) { return a.c !== 0 || !!a.note.trim(); }
+  function parked(a) { return !!a.ask.trim(); }
+  /* on: applies. wait: its parent is undecided or parked. off: the parent's answer rules it out. */
+  function state(i) {
+    var w = cards[i].when; if (!w) return 'on';
+    var ps = state(w.i), p = ans[w.i];
+    if (ps === 'off') return 'off';
+    if (ps === 'wait' || !p.done || parked(p)) return 'wait';
+    return w.is.indexOf(p.c) >= 0 ? 'on' : 'off';
+  }
+  function inF(i, f) { f = f || filter; return f === 'all' || cards[i].k === f; }
+  function open(f) { var o = []; for (var i = 0; i < N; i++) if (!ans[i].done && state(i) === 'on' && inF(i, f)) o.push(i); return o; }
+  /* Never a card other cards depend on: accepting it from a list would decide which follow-ups are asked. */
+  function bulkList() { return open('all').filter(function (i) { return cards[i].k === 'safe' && !draft[i] && !parent[i]; }); }
+
+  /* ---------- clock: runs while the page is visible, from first display ---------- */
+  function elapsed() { return acc + (runStart ? Date.now() - runStart : 0); }
+  function clock() { var c = $('#clock'); if (c) c.textContent = fmt(elapsed()); }
+  function tickCard() { if (runStart && view === 'deck') { var n = Date.now(); ms[cur] += n - cardStart; cardStart = n; } }
+  function begin() { if (!runStart && (view === 'deck' || view === 'bulk') && !document.hidden) { runStart = Date.now(); cardStart = runStart; tick = setInterval(clock, 1000); } }
+  function pause() { if (runStart) { tickCard(); acc += Date.now() - runStart; runStart = 0; clearInterval(tick); clock(); } }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) pause(); else begin(); });
+
+  /* ---------- shell ---------- */
+  var said = false;
+  function problem(lines) {
+    view = 'none'; said = true;
+    root.innerHTML = '<div class="hd"><div class="t">Grill deck<small>This round cannot be shown</small></div></div><div class="notice">' + lines.map(esc).join('<br>') + '</div>';
+  }
+  function boot(v, prior) {
+    pause(); R = v; cards = v.cards; N = cards.length; draft = {}; hist = []; els = {}; filter = 'all'; busy = false; drag = null; acc = 0; sentOnce = false; sentText = ''; sending = false;
+    parent = cards.map(function () { return false; }); cards.forEach(function (c) { if (c.when) parent[c.when.i] = true; });
+    ans = cards.map(function () { return { c: 0, note: '', ask: '', done: false, how: '' }; }); ms = cards.map(function () { return 0; });
+    if (prior && typeof prior === 'object') cards.forEach(function (c, i) {
+      var p = has(prior, c.id) ? prior[c.id] : null;
+      /* A saved answer comes back only if it still names the same option. It is reported as restored, not as read here. */
+      if (p && typeof p === 'object' && Number.isInteger(p.c) && p.c >= 0 && p.c < c.o.length && (p.o === undefined || p.o === c.o[p.c][0])) ans[i] = { c: p.c, note: one(p.note, 600), ask: one(p.ask, 600), done: true, how: 'restored' };
+    });
+    var segBtns = FILTERS.map(function (f) { return '<button class="k-' + f + '" data-filter="' + f + '"><i></i>' + KIND[f] + ' <b data-n="' + f + '"></b></button>'; }).join('');
+    var segHl = FILTERS.map(function (f) { return '<span class="k-' + f + '"><i></i>' + KIND[f] + ' <b data-n="' + f + '"></b></span>'; }).join('');
+    root.className = 'gd noanim';
+    root.innerHTML =
+      '<div class="hd"><div class="t">' + esc(R.title) + '<small id="sub"></small></div>' +
+      '<div class="c"><b id="left"></b><span id="leftLab"></span><small id="clock">0:00</small></div></div>' +
+      (v.problems.length ? '<div class="notice">' + v.problems.slice(0, 5).map(esc).join('<br>') + '</div>' : '') +
+      '<div class="tools"><div class="seg" id="seg">' + segBtns + '<div class="hl" aria-hidden="true">' + segHl + '</div></div>' +
+      '<button class="yolo k-safe" data-act="bulk" id="yolo"><span>' + IC.bolt + 'YOLO <em id="yoloN"></em></span></button></div>' +
+      '<div class="trail" id="trail">' + cards.map(function (c, i) { return '<button class="pip k-' + c.k + '" data-go="' + i + '" title="' + esc(c.q) + '"></button>'; }).join('') + '</div>' +
+      '<div class="deck"><div class="stack" id="stack"></div></div>' +
+      '<div class="dock"><div class="l"><button class="gb" data-act="back">' + IC.back + '<span>Back</span></button>' +
+      '<button class="gb" data-act="note">' + IC.pen + '<span>Note</span></button>' +
+      '<button class="gb askb" data-act="ask">' + IC.ask + '<span>Ask about this</span></button>' +
+      '<button class="gb" data-act="summary" hidden><span>Summary</span></button></div>' +
+      '<button class="go" data-act="next"><span id="goLab">Accept</span><span class="kc">↵</span></button></div>' +
+      '<div class="keys"><span><span class="kc">↵</span>accept</span><span><span class="kc">1</span><span class="kc">2</span><span class="kc">3</span>choose</span>' +
+      '<span><span class="kc">N</span>note</span><span><span class="kc">?</span>ask</span><span><span class="kc">←</span>back</span><span>or flick the card right</span></div>' +
+      '<div class="hostline" id="hostline"></div>';
+    stack = $('#stack'); view = 'deck';
+    var first = open('all');
+    if (!first.length) { finish(); } else { cur = first[0]; sync(); chrome(); }
+    begin();
+    requestAnimationFrame(function () { requestAnimationFrame(function () { if (view === 'deck') chrome(); void root.offsetWidth; root.classList.remove('noanim'); }); });
+  }
+
+  function chrome() {
+    if (view === 'none') return;
+    var left = open('all').length, on = 0;
+    for (var i = 0; i < N; i++) if (state(i) === 'on') on++;
+    $('#left').textContent = left || '✓';
+    $('#leftLab').textContent = left ? 'left' : 'done';
+    $('#sub').textContent = N + ' cards' + (on < N ? ', ' + on + ' apply so far' : '') + ', each with the agent\'s pick';
+    FILTERS.forEach(function (f) {
+      var n = open(f).length;
+      $$('[data-n="' + f + '"]').forEach(function (b) { b.textContent = n; });
+      $('[data-filter="' + f + '"]').disabled = !n && f !== filter;
+    });
+    var onb = $('[data-filter="' + filter + '"]'), hl = $('.hl');
+    var l = onb.offsetLeft - 3, r = hl.offsetWidth - l - onb.offsetWidth;
+    hl.style.clipPath = 'inset(0 ' + Math.max(0, r) + 'px 0 ' + Math.max(0, l) + 'px round 999px)';
+    var nb = bulkList().length;
+    $('#yoloN').textContent = nb ? '· ' + nb : '';
+    $('#yolo').disabled = !nb;
+    $('#yolo').title = nb ? 'Review the ' + nb + ' easy-to-change picks as a list and accept them together' : 'No easy-to-change cards are left';
+    $$('.pip').forEach(function (p, i) {
+      var a = ans[i], s = state(i);
+      p.className = 'pip k-' + cards[i].k + (s !== 'on' ? (s === 'off' ? ' skip' : ' off') : a.done ? (parked(a) ? ' parked' : changed(a) ? ' changed' : ' done') : '') +
+        (view === 'deck' && i === cur ? ' now' : '') + (s === 'on' && !inF(i) ? ' off' : '');
+      p.disabled = !(s === 'on' && (a.done || i === cur));
+    });
+    $('[data-act="back"]').disabled = backTarget() < 0;
+    $('[data-act="summary"]').hidden = !(view === 'deck' && !left);
+    root.style.setProperty('--glow', view === 'done' ? 'var(--k-safe)' : view === 'bulk' ? 'var(--k-safe)' : 'var(--k-' + cards[cur].k + ')');
+    goLabel();
+  }
+  function goLabel() { var q = els[cur] && $('.askt', els[cur]); $('#goLab').textContent = q && q.value.trim() ? 'Park and ask' : 'Accept'; }
+
+  /* ---------- cards ---------- */
+  function buildCard(i) {
+    var c = cards[i], a = show(i), m = !!c.m;
+    var opts = c.o.map(function (o, k) {
+      var pick = k === 0 ? '<span class="pick">' + IC.spark + 'Agent\'s pick</span>' : '<span class="pick"></span>';
+      var puck = '<span class="puck">' + IC.check + '</span>', kc = '<span class="kc">' + (k + 1) + '</span>';
+      if (m) return '<button class="opt' + (a.c === k ? ' sel' : '') + '" data-opt="' + k + '">' + puck + kc + MOCK[c.m[k]] + '<span class="lab">' + esc(o[0]) + '</span><span class="desc">' + esc(o[1]) + '</span>' + pick + '</button>';
+      return '<button class="opt' + (a.c === k ? ' sel' : '') + '" data-opt="' + k + '">' + puck + '<span><span class="lab">' + esc(o[0]) + '</span>' + (o[1] ? '<span class="desc">' + esc(o[1]) + '</span>' : '') + '</span>' + pick + kc + '</button>';
+    }).join('');
+    var el = document.createElement('div');
+    el.className = 'card k-' + c.k; el.dataset.i = i; el.dataset.pos = 3;
+    el.innerHTML = '<div class="stamp y">ACCEPT</div><div class="stamp b">BACK</div>' +
+      '<div class="eyebrow"><i></i>' + KIND[c.k] + '<span class="why">' + esc(c.t) + '</span><span class="n">' + esc(c.a) + (c.a ? ' · ' : '') + (i + 1) + '/' + N + '</span></div>' +
+      '<div class="q">' + esc(c.q) + '</div><p class="w">' + esc(c.w) + '</p>' +
+      '<div class="opts' + (m ? ' m' : '') + '">' + opts + '</div>' +
+      '<div class="rev' + (a.note ? ' on"' : '" inert') + '><div><textarea class="notet" maxlength="600" placeholder="A note on the option you picked. For a different answer altogether, use Ask and say what you want."></textarea></div></div>' +
+      '<div class="rev ask' + (a.ask ? ' on"' : '" inert') + '><div><textarea class="askt" maxlength="600" placeholder="Ask the agent about this card. It is parked and your question goes with the answers."></textarea></div></div>';
+    $('.notet', el).value = a.note; $('.askt', el).value = a.ask;
+    return el;
+  }
+  function order() {
+    var rest = open().filter(function (i) { return i !== cur; });
+    return [cur].concat(rest.filter(function (i) { return i > cur; }), rest.filter(function (i) { return i < cur; })).slice(0, 3);
+  }
+  function sync(enter) {
+    var want = order();
+    Object.keys(els).forEach(function (k) { if (want.indexOf(+k) < 0) exit(+k, 'fade'); });
+    want.forEach(function (i, p) {
+      var el = els[i];
+      if (!el) {
+        el = els[i] = buildCard(i);
+        if (p === 0 && enter === 'left') { el.dataset.pos = 0; el.classList.add('pre'); }
+        stack.appendChild(el); void el.offsetWidth; el.classList.remove('pre');
+      }
+      el.dataset.pos = p; el.inert = p !== 0;
+    });
+  }
+  function exit(i, dir) {
+    var el = els[i]; if (!el) return; delete els[i];
+    el.classList.remove('dragging', 'snap'); el.classList.add('gone', dir); el.style.transform = ''; el.inert = true;
+    $$('.stamp', el).forEach(function (s) { s.style.opacity = 0; });
+    setTimeout(function () { el.remove(); }, 380);
+  }
+  /* Edits live in a draft until the card is accepted. */
+  function save() {
+    var el = els[cur]; if (!el) return;
+    var note = $('.notet', el).value, ask = $('.askt', el).value, v = show(cur);
+    if (note !== v.note || ask !== v.ask) { var d = touch(cur); d.note = note; d.ask = ask; }
+    tidy();
+  }
+  function tidy() { var d2 = draft[cur], a = ans[cur]; if (d2 && d2.c === a.c && d2.note === a.note && d2.ask === a.ask) delete draft[cur]; }
+  /* Leaving a card without accepting it: an answered card goes back to its accepted answer. */
+  function leave() {
+    save(); tickCard(); cancelDrag();
+    if (ans[cur].done && draft[cur]) { delete draft[cur]; exit(cur, 'fade'); }
+  }
+  function commit(i, how) { var v = show(i); ans[i] = { c: v.c, note: v.note, ask: v.ask, done: true, how: how }; delete draft[i]; }
+  function advance() {
+    var list = open();
+    if (!list.length && filter !== 'all') { filter = 'all'; list = open(); }
+    if (!list.length) return finish();
+    var nxt = list.filter(function (i) { return i > cur; })[0];
+    cur = nxt === undefined ? list[0] : nxt; cardStart = Date.now(); sync(); chrome();
+  }
+  function accept() {
+    if (busy || view !== 'deck') return;
+    save(); tickCard(); cancelDrag();
+    var i = cur; commit(i, 'read'); if (hist[hist.length - 1] !== i) hist.push(i);
+    exit(i, parked(ans[i]) ? 'up' : 'right'); advance(); push();
+  }
+  function go(i, enter, isBack) {
+    if (busy || sending || state(i) !== 'on') return;
+    if (view === 'done') reopen(); else if (view === 'bulk') return; else { leave(); if (!isBack && i !== cur && hist[hist.length - 1] !== cur) hist.push(cur); }
+    cur = i; if (!inF(i)) filter = 'all'; cardStart = Date.now(); sync(enter); chrome();
+  }
+  /* Back walks the cards you visited, newest first, and uses each entry once. */
+  function backTarget() { for (var j = hist.length - 1; j >= 0; j--) if (hist[j] !== cur && state(hist[j]) === 'on') return j; return -1; }
+  function back() { var j = backTarget(); if (j < 0 || view !== 'deck') return; var t = hist[j]; hist.length = j; go(t, 'left', true); }
+  function choose(k) {
+    if (busy || view !== 'deck' || k >= cards[cur].o.length) return;
+    save(); touch(cur).c = k; tidy();
+    $$('.opt', els[cur]).forEach(function (o, j) { o.classList.toggle('sel', j === k); });
+    chrome();
+  }
+  function reveal(cls) { if (view !== 'deck') return; var t = $(cls, els[cur]), r = t.closest('.rev'); r.classList.add('on'); r.inert = false; t.focus({ preventScroll: true }); }
+
+  /* ---------- YOLO: a list the developer reads and confirms; only untouched "Wave through" cards ---------- */
+  function openBulk() {
+    if (busy || view !== 'deck') return;
+    save(); var list = bulkList(); if (!list.length) return chrome();
+    leave(); view = 'bulk'; Object.keys(els).forEach(function (k) { exit(+k, 'fade'); });
+    var s = document.createElement('div'); s.className = 'sheet k-safe'; s.id = 'sheet';
+    s.innerHTML = '<div class="eyebrow"><i></i>Wave through<span class="why">the agent marked these easy to change later</span></div>' +
+      '<div class="q">Which of these can go through as picked?</div><p class="w">Tick the ones you accept. Anything left unticked stays in the deck as a card. Ticked ones are reported to the agent as accepted from this list.</p>' +
+      '<div class="blist">' + list.map(function (i) {
+        var c = cards[i];
+        return '<label class="brow"><input type="checkbox" data-bulk="' + i + '"><span><b>' + esc(c.q) + '</b><span>' + IC.spark + '<em>' + esc(c.o[0][0]) + '</em>' + (c.o[0][1] ? ' · ' + esc(c.o[0][1]) : '') + '</span>' +
+          '<small>Instead of: ' + esc(c.o.slice(1).map(function (o) { return o[0]; }).join(', ')) + ((c.w || c.t) ? ' · ' + esc(c.w || c.t) : '') + '</small></span></label>';
+      }).join('') + '</div>' +
+      '<div class="sheetbar"><button class="gb" data-act="bulk-cancel">' + IC.back + '<span>Not now</span></button>' +
+      '<button class="yolo holdb k-safe" id="holdb" disabled><span>' + IC.bolt + '<span class="hl2">Tick at least one</span></span><span class="fill" aria-hidden="true">' + IC.bolt + '<span class="hl2">Tick at least one</span></span></button></div>';
+    stack.appendChild(s); root.classList.add('is-bulk'); chrome();
+    var b = $('#holdb');
+    function start() { if (holdT || b.disabled) return; b.classList.add('hold'); holdT = setTimeout(function () { holdT = null; b.classList.remove('hold'); confirmBulk(); }, 750); }
+    function stop() { b.classList.remove('hold'); if (holdT) { clearTimeout(holdT); holdT = null; } }
+    b.addEventListener('pointerdown', function (e) { if (e.button === 0 && e.isPrimary !== false) start(); }); b.addEventListener('pointerup', stop); b.addEventListener('pointerleave', stop); b.addEventListener('pointercancel', stop); b.addEventListener('blur', stop);
+    b.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); start(); } });
+    b.addEventListener('keyup', stop);
+    s.addEventListener('change', function () {
+      var n = $$('[data-bulk]:checked', s).length; $$('.hl2', s).forEach(function (x) { x.textContent = n ? 'Hold to accept ' + n : 'Tick at least one'; }); b.disabled = !n; if (!n) stop();
+    });
+  }
+  function closeBulk() {
+    if (holdT) { clearTimeout(holdT); holdT = null; }
+    var s = $('#sheet'); if (s) s.remove(); root.classList.remove('is-bulk'); view = 'deck'; cardStart = Date.now();
+    if (ans[cur].done || state(cur) !== 'on') advance(); else { sync(); chrome(); }
+  }
+  function confirmBulk() {
+    if (view !== 'bulk') return;
+    $$('[data-bulk]:checked').forEach(function (x) { var i = +x.dataset.bulk; if (!ans[i].done && state(i) === 'on' && cards[i].k === 'safe' && !draft[i] && !parent[i]) commit(i, 'bulk'); });
+    closeBulk(); push();
+  }
+
+  /* ---------- summary and the text that goes back ---------- */
+  function pickText(c, a) { return 'option ' + (a.c + 1) + ', ' + c.o[a.c][0] + (one(a.note) ? ' (note: ' + one(a.note) + ')' : ''); }
+  function line() { return answersText() + '\n' + clockText(); }
+  function clockText() {
+    var per = cards.map(function (c, i) { return ms[i] > 0 ? c.id + ' ' + (ms[i] / 1000).toFixed(1) : null; }).filter(Boolean);
+    return 'Page clock ' + fmt(acc) + (per.length ? '; seconds each card was on top: ' + per.join(', ') : '');
+  }
+  function answersText() {
+    var read = [], bulk = [], rest = [], chg = [], skip = [], park = [], wait = [];
+    cards.forEach(function (c, i) {
+      var a = ans[i], s = state(i), tag = a.how === 'restored' ? ' [restored from saved progress]' : '';
+      if (s === 'off') skip.push(c.id + ' (ruled out by ' + cards[c.when.i].id + ')');
+      else if (s === 'wait') wait.push(c.id + ' (needs ' + cards[c.when.i].id + ')');
+      else if (!a.done) wait.push(c.id + ' (not answered)');
+      else if (parked(a)) park.push('- ' + c.id + ': ' + c.q + tag + '\n  Agent pick: option 1, ' + c.o[0][0] +
+        (changed(a) ? '\n  Leaning: ' + pickText(c, a) : '') + '\n  Question: ' + one(a.ask));
+      else if (changed(a)) chg.push('- ' + c.id + ': ' + pickText(c, a) + tag);
+      else (a.how === 'bulk' ? bulk : a.how === 'restored' ? rest : read).push(c.id);
+    });
+    var L = ['Grill answers for round "' + R.id + '" (' + R.title + ')',
+      'Accepted the agent pick on its own card: ' + (read.join(', ') || 'none'),
+      'Accepted the agent pick by ticking it in a list of easy-to-change cards: ' + (bulk.join(', ') || 'none')];
+    if (rest.length) L.push('Accepted earlier, restored from saved progress and not shown again: ' + rest.join(', '));
+    L.push('Changed:' + (chg.length ? '\n' + chg.join('\n') : ' none'));
+    if (skip.length) L.push('Not asked, no longer applies: ' + skip.join(', '));
+    if (park.length) L.push('Parked. Answer each question in chat, then ask that card again:\n' + park.join('\n'));
+    if (wait.length) L.push('Still open: ' + wait.join(', '));
+    return L.join('\n');
+  }
+  function finish() {
+    if (view === 'done' || view === 'none' || open('all').length) return;
+    pause(); view = 'done'; Object.keys(els).forEach(function (k) { exit(+k, 'fade'); });
+    var n = { read: 0, bulk: 0, chg: 0, park: 0, restored: 0 };
+    var rows = cards.map(function (c, i) {
+      var a = ans[i], s = state(i), cls = '', v, small = '';
+      if (s === 'off') { cls = ' dim'; v = 'Not asked'; small = 'ruled out by an earlier answer'; }
+      else if (s === 'wait' || !a.done) { cls = ' dim'; v = 'Still open'; small = 'waits on a parked card'; }
+      else if (parked(a)) { n.park++; cls = ' prk'; v = 'Parked, you asked'; small = esc(a.ask) + (changed(a) ? ' · leaning ' + esc(c.o[a.c][0]) + (one(a.note) ? ' (' + esc(one(a.note)) + ')' : '') : ''); }
+      else if (changed(a)) { n.chg++; cls = ' chg'; v = esc(c.o[a.c][0]); small = esc(one(a.note)); }
+      else { n[a.how === 'bulk' ? 'bulk' : 'read']++; v = esc(c.o[a.c][0]); small = a.how === 'bulk' ? 'ticked in the list' : ''; }
+      if (s === 'on' && a.done && a.how === 'restored') { n.restored++; small = (small ? small + ' · ' : '') + 'restored from saved progress'; }
+      return '<button class="row k-' + c.k + cls + '" data-go="' + i + '"' + (s === 'on' ? '' : ' disabled') + ' style="animation-delay:' + Math.min(i * 28, 420) + 'ms"><i></i><span>' + esc(c.q) + '</span><span class="v">' + v + (small ? '<small>' + small + '</small>' : '') + '</span></button>';
+    }).join('');
+    var s = document.createElement('div'); s.className = 'sum k-safe'; s.id = 'sum';
+    s.innerHTML = '<div class="bits"></div><div class="eyebrow"><i></i>Round complete<span class="why">' + fmt(acc) + ' on the page clock</span></div><div class="q">Check, then send.</div>' +
+      '<div class="stats"><div class="stat"><b>' + n.read + '</b><span>accepted on a card' + (n.restored ? ', ' + n.restored + ' restored' : '') + '</span></div><div class="stat"><b>' + n.bulk + '</b><span>ticked in the list</span></div>' +
+      '<div class="stat"><b>' + n.chg + '</b><span>changed by you</span></div><div class="stat"><b>' + n.park + '</b><span>parked with a question</span></div></div>' +
+      '<div class="rows">' + rows + '</div><textarea class="out" id="out" readonly></textarea>' +
+      '<div class="sumbar"><span id="sumHint">Click a row to reopen it.</span><span class="sumbtns"><button class="gb" data-act="copy">Copy</button>' +
+      (hostOn ? '<button class="go" data-act="send" style="padding-right:20px"' + (sentOnce && sentText === answersText() ? ' disabled>Sent' : '>' + (sentOnce ? 'Send the changes' : 'Send to agent')) + '</button>' : '') + '</span></div>';
+    $('#out', s).value = line();
+    stack.appendChild(s); root.classList.add('is-done'); chrome(); confetti($('.bits', s));
+  }
+  function reopen() { var s = $('#sum'); if (s) s.remove(); root.classList.remove('is-done'); view = 'deck'; begin(); }
+  function confetti(box) {
+    if (!box.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var cols = ['var(--k-you)', 'var(--k-look)', 'var(--k-safe)', 'var(--k-ask)', 'var(--fg)'];
+    for (var i = 0; i < 44; i++) {
+      var b = document.createElement('s'); b.style.background = cols[i % 5]; box.appendChild(b);
+      var ang = (Math.random() - .5) * Math.PI * 1.1, v = 130 + Math.random() * 230, x = Math.sin(ang) * v, y = -Math.cos(ang) * v * .55;
+      b.animate([{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: 'translate(' + x + 'px,' + y + 'px) rotate(' + (Math.random() * 500 - 250) + 'deg)', opacity: 1, offset: .35 },
+        { transform: 'translate(' + x * 1.25 + 'px,' + (y + 300) + 'px) rotate(' + (Math.random() * 900 - 450) + 'deg)', opacity: 0 }],
+        { duration: 1100 + Math.random() * 500, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' });
+    }
+  }
+
+  /* ---------- pointer: flick ---------- */
+  function cancelDrag() {
+    if (!drag) return; var d = drag; drag = null;
+    d.el.classList.remove('dragging'); $$('.stamp', d.el).forEach(function (s) { s.style.opacity = 0; });
+    if (d.on) { d.el.classList.add('snap'); d.el.style.transform = ''; }
+  }
+  root.addEventListener('pointerdown', function (e) {
+    var card = e.target.closest('.card[data-pos="0"]:not(.gone)');
+    if (!card || busy || drag || view !== 'deck' || e.button !== 0 || e.isPrimary === false || e.target.closest('textarea')) return;
+    drag = { x: e.clientX, t: Date.now(), el: card, on: false, id: e.pointerId, dx: 0 };
+  });
+  window.addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (e.pointerType === 'mouse' && !(e.buttons & 1)) return cancelDrag();
+    var dx = e.clientX - drag.x; if (dx < 0 && backTarget() < 0) dx *= .22; drag.dx = dx;
+    if (!drag.on && Math.abs(dx) > 8) { drag.on = true; try { drag.el.setPointerCapture(drag.id); } catch (err) {} drag.el.classList.remove('snap'); drag.el.classList.add('dragging'); }
+    if (!drag.on) return;
+    drag.el.style.transform = 'translateX(' + dx + 'px) rotate(' + (dx / 30) + 'deg)';
+    var p = Math.min(1, Math.abs(dx) / 110);
+    $('.stamp.y', drag.el).style.opacity = dx > 0 ? p : 0; $('.stamp.b', drag.el).style.opacity = dx < 0 && backTarget() >= 0 ? p : 0;
+  });
+  window.addEventListener('pointerup', function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var d = drag; if (!d.on) { drag = null; return; }
+    var v = Math.abs(d.dx) / Math.max(1, Date.now() - d.t), flick = v > .5 && Math.abs(d.dx) > 40;
+    if (d.dx > 110 || (d.dx > 0 && flick)) { drag = null; d.el.classList.remove('dragging'); return accept(); }
+    var goBack = backTarget() >= 0 && (d.dx < -110 || (d.dx < 0 && flick));
+    cancelDrag(); if (goBack) back();
+  });
+  window.addEventListener('pointercancel', function (e) { if (drag && e.pointerId === drag.id) cancelDrag(); });
+  window.addEventListener('blur', cancelDrag);
+
+  /* ---------- clicks and keys ---------- */
+  root.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-opt],[data-act],[data-go],[data-filter]'); if (!t || busy || t.disabled) return;
+    var act = t.dataset.act;
+    if (sending && act !== 'copy') return;
+    if (act === 'start') return startGate();
+    if (t.dataset.opt !== undefined) { if (t.closest('.card') !== els[cur]) return; choose(+t.dataset.opt); }
+    else if (t.dataset.filter) { if (view !== 'deck') return; leave(); filter = t.dataset.filter; var l = open(); if (l.length && (!inF(cur) || ans[cur].done)) cur = l[0]; cardStart = Date.now(); sync(); chrome(); }
+    else if (t.dataset.go !== undefined) go(+t.dataset.go, +t.dataset.go < cur || view === 'done' ? 'left' : '');
+    else if (act === 'next') accept();
+    else if (act === 'back') back();
+    else if (act === 'note') return reveal('.notet');
+    else if (act === 'ask') return reveal('.askt');
+    else if (act === 'bulk') openBulk();
+    else if (act === 'bulk-cancel') closeBulk();
+    else if (act === 'summary') { if (view === 'deck' && !open('all').length) { leave(); finish(); } return; }
+    else if (act === 'send') return send(t);
+    else if (act === 'copy') {
+      var o = $('#out'); o.focus(); o.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (err) {}
+      if (!ok && navigator.clipboard) navigator.clipboard.writeText(o.value).then(function () { t.textContent = 'Copied'; }, function () { t.textContent = 'Selected, press Ctrl+C'; });
+      else t.textContent = ok ? 'Copied' : 'Selected, press Ctrl+C';
+      return;
+    }
+    if (view === 'deck') root.focus({ preventScroll: true });
+  });
+  root.addEventListener('input', function (e) { if (view === 'deck' && e.target.tagName === 'TEXTAREA') { save(); chrome(); } });
+  document.addEventListener('keydown', function (e) {
+    if (view !== 'deck' || busy || e.metaKey || e.ctrlKey || e.altKey || e.isComposing || (drag && drag.on)) return;
+    var t = e.target, ta = t && t.tagName === 'TEXTAREA';
+    if (ta) {
+      if (e.key === 'Escape') { t.blur(); root.focus({ preventScroll: true }); e.preventDefault(); }
+      else if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!e.repeat) accept(); }
+      return;
+    }
+    /* A focused control keeps its own Enter and Space. */
+    if (t && t.closest && t.closest('button, input, a, label') && (e.key === 'Enter' || e.key === ' ')) return;
+    if (e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); if (!e.repeat) accept(); return; }
+    if (e.repeat) return;
+    if (e.key === 'ArrowLeft' || e.key === 'Backspace') { e.preventDefault(); back(); }
+    else if (/^[1-9]$/.test(e.key)) { e.preventDefault(); choose(+e.key - 1); }
+    else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); reveal('.notet'); }
+    else if (e.key === '?' || e.key === '/') { e.preventDefault(); reveal('.askt'); }
+  });
+
+  /* ---------- MCP Apps host bridge (optional): round in, answers out ---------- */
+  var hostWin = window.parent !== window ? window.parent : null, hostOn = false, hostCaps = {}, rpcId = 1, pending = {}, pushT = null;
+  function post(m) { hostWin.postMessage(m, '*'); }
+  function notify(method, params) { post({ jsonrpc: '2.0', method: method, params: params || {} }); }
+  function request(method, params, timeout) {
+    return new Promise(function (res, rej) {
+      var id = rpcId++;
+      var tm = timeout === 0 ? null : setTimeout(function () { if (pending[id]) { delete pending[id]; rej(new Error(method + ' timed out')); } }, timeout || 15000);
+      pending[id] = { res: res, rej: rej, tm: tm }; post({ jsonrpc: '2.0', id: id, method: method, params: params || {} });
+    });
+  }
+  function hostNote(text) { var h = $('#hostline'); if (h) h.textContent = text; }
+  function applyCtx(ctx) {
+    if (ctx.theme === 'light' || ctx.theme === 'dark') document.documentElement.style.colorScheme = ctx.theme;
+    var vars = ctx.styles && ctx.styles.variables;
+    if (vars && typeof vars === 'object') Object.keys(vars).forEach(function (k) { if (/^--[\w-]+$/.test(k) && typeof vars[k] === 'string') document.documentElement.style.setProperty(k, vars[k]); });
+  }
+  /* The round is drawn only once the tool's own result is known: a refused round shows nothing to answer, and an old
+     round is not started silently, because a fresh page would overwrite progress saved by an earlier one. */
+  var waiting = null, lastResult = null, gated = null;
+  function shownAt(res) {
+    if (!res) return 0;
+    if (res.structuredContent && typeof res.structuredContent.shownAt === 'number') return res.structuredContent.shownAt;
+    var m = /"shownAt"\s*:\s*(\d{10,})/.exec(typeof res.content === 'string' ? res.content : JSON.stringify(res.content || '').replace(/\\"/g, '"'));
+    return m ? +m[1] : 0;
+  }
+  var REFUSED = 'The tool refused this round, so there is nothing to answer here.';
+  function onInput(args) {
+    if (!args || typeof args.round !== 'object' || !args.round || waiting || R) return;
+    waiting = { args: args, tm: setTimeout(function () { if (waiting) { waiting = null; problem(['The tool has not confirmed this round, so it is not shown. Ask the agent to send it again.']); } }, 10000) };
+    if (lastResult) decide();
+  }
+  function onResult(res) {
+    lastResult = res || {};
+    if (waiting) decide();
+    else if (lastResult.isError && R && view !== 'none') { pause(); problem([REFUSED]); }
+  }
+  function decide() {
+    var w = waiting; if (!w) return; waiting = null; clearTimeout(w.tm);
+    if (lastResult && lastResult.isError) return problem([REFUSED]);
+    var v = validate(w.args.round); if (!v.ok) return problem(v.problems);
+    var prior = w.args.answers && typeof w.args.answers === 'object' && Object.keys(w.args.answers).length ? w.args.answers : null;
+    var age = shownAt(lastResult) ? Date.now() - shownAt(lastResult) : 0;
+    if (age > 90000) {
+      var mins = Math.max(2, Math.round(age / 60000));
+      gated = { v: v, prior: prior }; view = 'none'; said = true;
+      root.innerHTML = '<div class="hd"><div class="t">' + esc(v.title) + '<small>' + v.cards.length + ' cards</small></div></div><div class="gate"><p>' +
+        (prior ? 'This round was reopened about ' + mins + ' minutes ago. If you answered more of it here since then, ask the agent to reopen it again and those answers come back. Continuing here replaces them.'
+               : 'This round was sent about ' + mins + ' minutes ago. If you already answered part of it here, ask the agent to reopen the round and your answers come back. Starting over replaces them.') + '</p>' +
+        '<button class="go" data-act="start" style="padding-right:20px">' + (prior ? 'Continue from the restored answers' : 'Start from the beginning') + '</button></div>';
+      return;
+    }
+    boot(v, prior);
+  }
+  function startGate() { var g = gated; gated = null; if (g) boot(g.v, g.prior); }
+  if (hostWin) window.addEventListener('message', function (ev) {
+    if (ev.source !== hostWin) return; var m = ev.data; if (!m || m.jsonrpc !== '2.0') return;
+    if (m.method === undefined) { var p = pending[m.id]; if (!p) return; delete pending[m.id]; clearTimeout(p.tm); if (m.error) p.rej(new Error(m.error.message || 'request failed')); else p.res(m.result); return; }
+    if (m.method === 'ui/notifications/tool-input') onInput(m.params && m.params.arguments);
+    else if (m.method === 'ui/notifications/tool-result') onResult(m.params);
+    else if (m.method === 'ui/notifications/host-context-changed') applyCtx(m.params || {});
+    else if (m.id !== undefined) {
+      if (m.method === 'ui/resource-teardown') flush().then(function () { post({ jsonrpc: '2.0', id: m.id, result: {} }); });
+      else post(m.method === 'ping' ? { jsonrpc: '2.0', id: m.id, result: {} } : { jsonrpc: '2.0', id: m.id, error: { code: -32601, message: 'Method not found' } });
+    }
+  });
+  /* Progress goes to the thread's model context: no prompt, replaced on every save, always whole JSON under the host's byte cap. */
+  function progress() {
+    var head = 'Draft snapshot of grill deck progress for round "' + R.id + '". It exists only so the deck can be reopened: call the tool again with the same round and these answers. ' +
+      'Ignore it once the user has sent a message starting \'Grill answers for round "' + R.id + '"\' or has moved on.\n';
+    /* note length, question length, keep option labels */
+    var passes = [[600, 600, true], [200, 200, true], [60, 60, true], [0, 60, true], [0, 20, false], [0, 0, false]];
+    for (var k = 0; k < passes.length; k++) {
+      var a = Object.create(null), ps = passes[k];
+      cards.forEach(function (c, i) {
+        var x = ans[i]; if (!x.done || state(i) !== 'on') return;
+        var e = { c: x.c }; if (ps[2]) e.o = c.o[x.c][0];
+        if (ps[0] && x.note.trim()) e.note = one(x.note, ps[0]);
+        if (x.ask.trim()) e.ask = ps[1] ? one(x.ask, ps[1]) : '(question not saved)';
+        a[c.id] = e;
+      });
+      var text = head + JSON.stringify(k === 0 ? { round: R.id, answers: a } : { round: R.id, trimmed: true, answers: a });
+      if (new TextEncoder().encode(text).length <= 15500) return text;
+    }
+    return null;
+  }
+  var pushing = Promise.resolve(), dirty = false;
+  function writeCtx(make) {
+    pushing = pushing.then(function () {
+      var text = make(); if (text === undefined) return;
+      if (text === null) { hostNote('This round is too large to save progress. Keep this page open until you send.'); return; }
+      return request('ui/update-model-context', { content: [{ type: 'text', text: text }] }, 8000)
+        .then(function () { if (text && !sending) hostNote('Progress is saved with this thread.'); }, function (err) { if (text && !sending) hostNote('Progress is not saved (' + err.message + '). Keep this page open until you send.'); });
+    });
+    return pushing;
+  }
+  function flush() { return pushing; }
+  /* Written straight after each accept; several quick accepts collapse into the newest snapshot. */
+  function push() {
+    if (!hostOn || !hostCaps.updateModelContext || view === 'none' || sending) return;
+    dirty = true; writeCtx(function () { if (!dirty) return undefined; dirty = false; return progress(); });
+  }
+  /* One message, confirmed by the developer in the host. Nothing can be edited while it is pending, and the saved
+     draft is cleared only after the host says the message went. */
+  function send(btn) {
+    if (sending || view !== 'done') return;
+    sending = true; root.classList.add('is-sending'); btn.disabled = true;
+    var body = line(), text = (sentOnce ? 'These replace the answers sent earlier for this round.\n' : '') + body;
+    hostNote('Waiting for you to confirm the message…');
+    flush().then(function () { return request('ui/message', { role: 'user', content: [{ type: 'text', text: text }] }, 0); })
+      .then(function (res) {
+        if (res && res.isError) throw new Error('the host did not accept it');
+        sentOnce = true; sentText = answersText(); btn.textContent = 'Sent'; hostNote('Sent to the agent.');
+        dirty = false; return writeCtx(function () { return ''; });
+      }, function (err) { throw err; })
+      .catch(function (err) { btn.disabled = false; hostNote('Not sent (' + err.message + '). Your answers are still here: try again, or use Copy and paste them into the chat.'); })
+      .then(function () { sending = false; root.classList.remove('is-sending'); });
+  }
+  function startHost() {
+    if (!hostWin) return Promise.reject(new Error('no host'));
+    return request('ui/initialize', { protocolVersion: '2026-01-26', appInfo: { name: 'grill-deck', version: '0.5.0' }, appCapabilities: { availableDisplayModes: ['inline'] } }, 10000).then(function (init) {
+      hostOn = true; hostCaps = (init && init.hostCapabilities) || {}; applyCtx((init && init.hostContext) || {});
+      notify('ui/notifications/initialized');
+      var last = -1; new ResizeObserver(function () {
+        var r = document.documentElement.getBoundingClientRect(), h = Math.ceil(r.height); if (h === last) return; last = h;
+        notify('ui/notifications/size-changed', { width: Math.ceil(r.width), height: h });
+      }).observe(document.documentElement);
+    });
+  }
+
+  /* ---------- start ---------- */
+  var fixture = null;
+  try { fixture = JSON.parse(document.getElementById('round').textContent || 'null'); } catch (err) { fixture = null; }
+  if (fixture && Array.isArray(fixture.cards)) { var fv = validate(fixture); if (fv.ok) boot(fv); else problem(fv.problems); }
+  else root.innerHTML = '<div class="hd"><div class="t">Grill deck<small>Waiting for the round…</small></div></div>';
+  startHost().then(function () { if (view === 'done') { var s = $('#sum'); if (s) { s.remove(); view = 'deck'; root.classList.remove('is-done'); finish(); } } },
+    function () { if (!R && !said && !waiting) problem(['No round was given to this page.']); });
+
+  window.__grill = { accept: accept, go: go, back: back, choose: choose, openBulk: openBulk, confirmBulk: confirmBulk, closeBulk: closeBulk, finish: finish, line: function () { return line(); },
+    peek: function () { return { cur: cur, view: view, filter: filter, ans: ans, draft: draft, ms: ms, hist: hist, states: cards.map(function (c, i) { return state(i); }), ids: cards.map(function (c) { return c.id; }), acc: acc, elapsed: elapsed() }; } };
+})();
+</script>
+</body>
+</html>

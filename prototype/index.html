@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTOTYPE · grill deck variants</title>
+<!--
+  PROTOTYPE, throwaway. Question: what should the grill deck look like in a real round?
+  Plays the real redesign rounds (deck-redesign-r1 to r3, 2026-12-03) through the deck as an MCP Apps host does,
+  with T3's current theme (Ultraviolet · Night Shift) and at thread width. Variants: today's deck, then 2 layouts x 3 looks.
+-->
+<style>
+  :root { color-scheme: dark; --canvas: #181523; --text: #ECE9F2; --muted: #A59AB5; --border: #493760; --surface: #211A32; }
+  :root[data-theme="light"] { color-scheme: light; --canvas: #F8F6FC; --text: #271B35; --muted: #5E4D6B; --border: #DDD3E9; --surface: #FFFFFF; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--canvas); color: var(--text); font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { display: flex; gap: 24px; justify-content: center; align-items: flex-start; padding: 24px 16px 110px; }
+  .thread { width: 728px; max-width: 100%; flex: none; }
+  .call { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; color: var(--muted); font-size: 12.5px; }
+  .call b { color: var(--text); font-weight: 600; }
+  iframe { display: block; width: 100%; height: 600px; border: 0; background: transparent; }
+  .side { width: 380px; flex: none; position: sticky; top: 24px; }
+  .side h2 { margin: 0 0 6px; font-size: 13px; font-weight: 650; }
+  .side p { margin: 0 0 10px; color: var(--muted); font-size: 12.5px; }
+  .side pre { margin: 0; padding: 12px; max-height: 70vh; overflow: auto; white-space: pre-wrap; font: 11.5px/1.5 ui-monospace, monospace; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+  @media (max-width: 1180px) { .wrap { flex-direction: column; align-items: center; } .side { position: static; width: 728px; max-width: 100%; } }
+  .bar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 9; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: center; max-width: calc(100% - 24px);
+    padding: 6px; border-radius: 16px; background: #ff2d78; color: #fff; font: 600 12.5px/1 ui-sans-serif, system-ui, sans-serif; box-shadow: 0 10px 30px -10px rgba(0,0,0,.6); }
+  .bar button { height: 30px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; color: #fff; font: inherit; cursor: pointer; }
+  .bar button:hover { background: rgba(255,255,255,.18); }
+  .bar button.on { background: rgba(0,0,0,.28); }
+  .bar .name { min-width: 190px; text-align: center; padding: 0 6px; }
+  .bar i { width: 1px; height: 18px; background: rgba(255,255,255,.35); margin: 0 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="thread">
+    <div class="call">grill_round · <b id="title"></b></div>
+    <iframe id="f" sandbox="allow-scripts allow-same-origin" title="Grill deck"></iframe>
+  </div>
+  <div class="side">
+    <h2>What the agent receives</h2>
+    <p id="sideHint">Finish the round and press Send to agent. The message lands here, exactly as the thread would get it.</p>
+    <pre id="sent">Nothing sent yet.</pre>
+  </div>
+</div>
+<div class="bar" id="bar"></div>
+
+<script>
+/* The three real rounds from the redesign session, as the agent sent them. `p` holds plan sentences the agent would
+   write; the real rounds had none, so turning them off shows what those rounds actually looked like. */
+var ROUNDS = {
+  r1: {"id":"deck-redesign-r1","title":"Grill deck redesign: what should change","cards":[
+    {"id":"pain","a":"Pain","k":"you","t":"Sets what the redesign fixes first","q":"In a real round, which part of the deck slows you down most?","w":"Fixing the slowest step first matters more than a new skin.","o":[["Reading each card","Too much around the question; hard to scan"],["Choosing","Options and the agent's pick don't stand out"],["Moving through many cards","Stack, filters and YOLO get in the way"],["Checking and sending at the end","Summary is long and the send step is unclear"]],
+     "p":["Make each card faster to read","Make the options and the agent's pick stand out","Make moving through many cards faster","Make checking and sending at the end clearer"]},
+    {"id":"shape","a":"Layout","k":"you","t":"Changes the whole page structure","q":"How many cards should you see at once?","w":"A list with the current card open lets you see the whole round and still answer one at a time.","o":[["A list of every card, the current one open","Answered ones collapse to a single line"],["One card at a time, as now","Stacked deck, nothing else on screen"],["Two panes: list on the left, card on the right","Needs a wide thread"]],"m":["list","tabs","split"],
+     "p":["Show every card in a list with the current one open","Keep one card at a time","Show a list on the left and the card on the right"]},
+    {"id":"tone","a":"Look","k":"you","t":"Taste, sets the whole look","q":"How should the deck sit inside the T3 thread?","w":"It lives inside someone else's app, so matching the thread reads as part of the conversation, not an ad.","o":[["Quiet and native, like the thread's own UI","Host colours and font, one accent"],["A distinct panel with its own colours","Recognisable, still follows light and dark"],["Bold and playful","Strong colour, more motion"]],
+     "p":["Make the deck quiet and native to the thread","Give the deck its own distinct panel","Make the deck bold and playful"]},
+    {"id":"triage","a":"Look","k":"look","t":"Affects scanning, moderate work","q":"How should 'Needs you', 'Worth a look' and 'Wave through' show?","w":"Grouping by triage puts the hard cards first without asking you to decode colours.","o":[["Group cards under three headings","Needs you first, easy ones last"],["A coloured tag on each card, as now","Order stays as the agent wrote it"],["Text label only, no colour","Quietest"]],
+     "p":["Group cards under Needs you, Worth a look and Wave through","Keep a coloured tag on each card","Show the category as a text label only"]},
+    {"id":"batch","a":"Flow","k":"look","t":"Changes how easy cards are handled","q":"What should happen to the easy, cheap-to-change cards?","w":"Ticking them in a list keeps them visible without making you open each one.","o":[["Tick them in a list, as now","Renamed from YOLO to 'Accept easy ones'"],["Keep YOLO as it is","Name and hold-to-confirm stay"],["Drop batch accept","Every card is answered on its own"]],
+     "p":["Keep the tick list for easy cards, renamed 'Accept easy ones'","Keep YOLO as it is","Drop batch accept"]},
+    {"id":"motion","a":"Feel","k":"look","t":"Changes how answering feels","q":"When you accept a card, what should move?","w":"You accept dozens of cards a round; a quick slide confirms it without making you wait.","o":[["A quick slide to the next card","No flick gesture, no rotation"],["Keep the flick-away card stack","Drag or flick right to accept"],["Nothing, it just swaps","Fastest, no motion at all"]],
+     "p":["Slide quickly to the next card after each accept","Keep the flick-away card stack","Swap cards with no motion"]},
+    {"id":"phone","a":"Phone","k":"look","t":"Decides how much phone work there is","q":"Do you answer grilling rounds on your phone?","w":"If not, the layout can assume a laptop-width thread and stay simple.","o":[["Rarely, laptop first","Phone just has to work"],["Often","Phone layout gets equal care"]],
+     "p":["Design for laptops first; phones just have to work","Give the phone layout equal care"]},
+    {"id":"finish","a":"Finish","k":"safe","t":"Easy to change later","q":"What should the end of a round look like?","w":"One line of counts plus the list is enough to check; the stat tiles and confetti add noise.","o":[["Counts on one line, then the answer list","No confetti, no stat tiles"],["Keep it as it is","Stat tiles, confetti, list"]],
+     "p":["End with one line of counts, then the answer list","Keep the stat tiles, confetti and list"]},
+    {"id":"names","a":"Words","k":"safe","t":"Easy to change later","q":"Keep the names 'Needs you', 'Worth a look' and 'Wave through'?","w":"They say what each card asks of you in plain words.","o":[["Keep them",""],["Shorter: 'Decide', 'Check', 'Skim'",""]],
+     "p":["Keep the names Needs you, Worth a look and Wave through","Rename them Decide, Check and Skim"]}]},
+  r2: {"id":"deck-redesign-r2","title":"Grill deck redesign: excitement and your own answers","cards":[
+    {"id":"excite","a":"Feel","k":"you","t":"Taste; sets the redesign's centre","q":"What would make a round feel exciting instead of a chore?","w":"You chose a quiet, native look, so the excitement has to come from what happens as you answer, not from colour.","o":[["Watching the plan take shape","Each answer adds a line to a growing list of what's decided"],["Crisp, satisfying feedback","Every accept lands with a quick slide and tick; a short finish moment"],["A sense of speed","Pace, cards left and time, like a run you want to beat"],["Playful touches","Personality in the words, small celebrations"]],
+     "p":["Show the plan taking shape as answers land","Make every accept feel crisp, with a short finish moment","Show pace, cards left and time","Add playful words and small celebrations"]},
+    {"id":"own","a":"Answer","k":"you","t":"New feature; changes the answer format","q":"When none of the options fit, how should you give your own answer?","w":"Both cards you parked held an answer, not a question; a proper slot means you don't have to park cards to say what you want.","o":[["An 'Other' row under the options with a text box","It becomes your pick and goes back as your own answer"],["A button that swaps the options for a text box","You write the whole answer yourself"]],
+     "p":["Add an 'Other' row with a text box for your own answer","Add a button that swaps the options for a text box"]},
+    {"id":"own-key","when":{"id":"own","is":0},"a":"Answer","k":"safe","t":"Easy to change later","q":"Which key should jump to the 'Other' row?","w":"The number after the last option keeps keys in order, and O is easy to remember.","o":[["The next number, and O","e.g. 3 on a two-option card"],["O only",""]],
+     "p":["Jump to 'Other' with the next number or O","Jump to 'Other' with O only"]},
+    {"id":"talk","a":"Notes","k":"look","t":"Changes two controls into one","q":"Should Note and Ask stay as separate boxes?","w":"Your parked cards held statements, not questions; one box with a 'needs a reply' switch is simpler.","o":[["One box with a 'needs a reply' switch","Off: a note on your pick. On: the card is parked"],["Keep Note and Ask separate","N for a note, ? to ask"]],
+     "p":["Merge Note and Ask into one box with a 'needs a reply' switch","Keep Note and Ask as separate boxes"]},
+    {"id":"compare","a":"Layout","k":"look","t":"Decides how the trial runs","q":"How should we compare the list layout with one card at a time?","w":"Switching every real round gives comparable timings without you having to remember to switch.","o":[["Switch each real round automatically","The answers say which layout was used"],["A toggle you flip whenever you like","Deck remembers your last choice"]],
+     "p":["Switch the layout automatically each real round","Add a toggle to switch layouts by hand"]}]},
+  r3: {"id":"deck-redesign-r3","title":"Grill deck redesign: the trial and the growing plan","cards":[
+    {"id":"looks","a":"Trial","k":"look","t":"Sets how much gets built","q":"How many looks should the trial rotate through?","w":"Three covers the range from native to bold without needing many rounds to compare.","o":[["Three: quiet native, distinct panel, bold","Built from the answers above"],["Two: quiet native and bold","Fastest to a verdict"],["Four or more","More rounds before a verdict"]],
+     "p":["Trial three looks: quiet native, distinct panel and bold","Trial two looks: quiet native and bold","Trial four or more looks"]},
+    {"id":"order","a":"Trial","k":"look","t":"Decides how many rounds a verdict takes","q":"Should the trial switch look and layout at the same time?","w":"With only a few real rounds a week, changing one thing at a time gives a clear answer sooner.","o":[["Layout first, then looks","Settle list vs one card in a few rounds, then rotate looks"],["Both at once, every round","Random pairing, both noted in the answers"]],
+     "p":["Settle the layout first, then compare looks","Switch layout and look together every round"]},
+    {"id":"plan","a":"Plan","k":"you","t":"Taste; it's the exciting part","q":"What should each line of the growing plan show?","w":"Area plus your answer reads like a spec and needs nothing new from the agent.","o":[["Area and your answer","e.g. 'Stack: Solid + TypeScript, Vite'"],["Your answer only","Shortest"],["A sentence the agent writes for each option","Reads like a finished spec; the agent writes more per card"]],
+     "p":["Show each plan line as the area and your answer","Show each plan line as your answer only","Show each plan line as a sentence the agent writes"]},
+    {"id":"plan-where","a":"Plan","k":"look","t":"Layout work in one-card mode","q":"In the one-card layout, where does the plan sit?","w":"A strip under the card grows in view without needing a wide thread.","o":[["A strip under the card that grows","Newest line on top"],["Beside the card","Needs a wide thread"],["Only on the finish screen","Quietest"]],
+     "p":["In one-card mode, grow the plan as a strip under the card","In one-card mode, show the plan beside the card","In one-card mode, show the plan only at the end"]},
+    {"id":"own-weight","a":"Answer","k":"you","t":"Changes what the agent does with it","q":"When you write your own answer, how should the agent treat it?","w":"You wrote it on purpose, so it should count like any other pick; the agent can still raise a problem in chat.","o":[["As the decision, like picking an option","The agent flags problems in chat"],["As a proposal the agent checks first","It comes back next round if the agent has concerns"]],
+     "p":["Treat your own answer as the decision","Treat your own answer as a proposal the agent checks first"]}]}
+};
+/* Dhruv's real answers, for the "My answers" start, which opens on the finish screen. */
+var MINE = {
+  r1: { pain: [0, 'Nothing I think slows me down but nothing makes me excited about the UX. I want to be excited about grilling and shouldn\'t feel boring. There should also be an input box to write a suggestion / option myself which deck lacks today'], shape: [0, 'We can try both A and B.'], tone: [0], triage: [0], batch: [0], motion: [0], phone: [0], finish: [0], names: [0] },
+  r2: { excite: [0], own: [0], 'own-key': [0], talk: [0], compare: [0] },
+  r3: { looks: [0], order: [0], plan: [2, null, 'Can test between A and C'], 'plan-where': [0], 'own-weight': [1] }
+};
+var VARIANTS = [
+  { key: '0', name: "Today's deck", src: '/before.html' },
+  { key: 'A', name: 'New deck (List / Card inside)', layout: 'list' }
+];
+/* Ultraviolet · Night Shift, the T3 theme in use, under both variable names a host may send. */
+var THEME = {
+  dark: { bg: '#181523', fg: '#ECE9F2', muted: '#A59AB5', border: '#493760', card: '#211A32', primary: '#B974FF', primaryFg: '#160D22', warning: '#FFC857', info: '#75E8FF' },
+  light: { bg: '#F8F6FC', fg: '#271B35', muted: '#5E4D6B', border: '#DDD3E9', card: '#FFFFFF', primary: '#7C36BD', primaryFg: '#FFFFFF', warning: '#946000', info: '#00677D' }
+};
+function vars(t) {
+  var c = THEME[t];
+  return { '--background': c.bg, '--foreground': c.fg, '--muted-foreground': c.muted, '--border': c.border, '--card': c.card, '--primary': c.primary, '--primary-foreground': c.primaryFg, '--warning': c.warning, '--info': c.info,
+    '--color-background-primary': c.bg, '--color-text-primary': c.fg, '--color-text-secondary': c.muted, '--color-border-primary': c.border };
+}
+
+var qs = new URLSearchParams(location.search);
+var S = { v: qs.get('v') || 'A', round: qs.get('round') || 'r1', theme: qs.get('theme') || 'dark', plan: qs.get('plan') || 'on', start: qs.get('start') || 'fresh' };
+var f = document.getElementById('f'), bar = document.getElementById('bar');
+
+function round() {
+  var r = JSON.parse(JSON.stringify(ROUNDS[S.round]));
+  if (S.plan === 'off') r.cards.forEach(function (c) { delete c.p; });
+  return r;
+}
+function answers() {
+  if (S.start !== 'mine') return undefined;
+  var r = ROUNDS[S.round], out = {};
+  r.cards.forEach(function (c) { var m = MINE[S.round][c.id]; if (!m) return; var a = { c: m[0], o: c.o[m[0]][0] }; if (m[1]) a.ask = m[1]; if (m[2]) a.note = m[2]; out[c.id] = a; });
+  return out;
+}
+function variant() { return VARIANTS.find(function (x) { return x.key === S.v; }) || VARIANTS[1]; }
+
+function load() {
+  var v = variant();
+  document.documentElement.dataset.theme = S.theme;
+  document.getElementById('title').textContent = ROUNDS[S.round].title;
+  document.getElementById('sent').textContent = 'Nothing sent yet.';
+  var u = new URL(location.href); Object.keys(S).forEach(function (k) { u.searchParams.set(k, S[k]); }); history.replaceState(null, '', u);
+  drawBar();
+  fetch(v.src || '/deck.html').then(function (r) { return r.text(); }).then(function (html) {
+    f.style.height = '600px';
+    f.srcdoc = html.replace(/(<script id="round" type="application\/json">)[\s\S]*?(<\/script>)/, '$1{}$2');
+  });
+}
+
+/* A minimal MCP Apps host: the same messages T3 sends, so the deck runs exactly as it would in a thread. */
+window.addEventListener('message', function (e) {
+  if (e.source !== f.contentWindow) return;
+  var m = e.data; if (!m || m.jsonrpc !== '2.0') return;
+  var reply = function (result) { f.contentWindow.postMessage({ jsonrpc: '2.0', id: m.id, result: result }, '*'); };
+  var v = variant();
+  if (m.method === 'ui/initialize') reply({ protocolVersion: '2026-01-26', hostInfo: { name: 'prototype' }, hostCapabilities: { updateModelContext: {}, message: { text: {} } },
+    hostContext: { theme: S.theme, styles: { variables: vars(S.theme) } } });
+  else if (m.method === 'ui/notifications/initialized') {
+    var r = round();
+    f.contentWindow.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/tool-input', params: { arguments: { round: r, answers: answers() } } }, '*');
+    f.contentWindow.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/tool-result', params: { structuredContent: { roundId: r.id, cards: r.cards.length, shownAt: Date.now(), variant: v.layout ? { layout: v.layout, look: v.look } : undefined } } }, '*');
+  }
+  else if (m.method === 'ui/notifications/size-changed') f.style.height = Math.max(200, m.params.height) + 'px';
+  else if (m.method === 'ui/message') { document.getElementById('sent').textContent = m.params.content[0].text; reply({}); }
+  else if (m.id !== undefined) reply({});
+});
+
+function drawBar() {
+  var i = VARIANTS.indexOf(variant());
+  var seg = function (key, opts) { return opts.map(function (o) { return '<button data-k="' + key + '" data-v="' + o[0] + '"' + (S[key] === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>'; }).join(''); };
+  bar.innerHTML = '<button data-step="-1" title="Previous ( [ )">‹</button><span class="name">' + VARIANTS[i].key + ' · ' + VARIANTS[i].name + '</span><button data-step="1" title="Next ( ] )">›</button><i></i>' +
+    seg('round', [['r1', 'Round 1'], ['r2', 'Round 2'], ['r3', 'Round 3']]) + '<i></i>' + seg('theme', [['dark', 'Dark'], ['light', 'Light']]) + '<i></i>' +
+    seg('plan', [['on', 'Plan sentences'], ['off', 'No sentences']]) + '<i></i>' + seg('start', [['fresh', 'Fresh'], ['mine', 'My answers']]);
+}
+function step(d) { var i = VARIANTS.indexOf(variant()); S.v = VARIANTS[(i + d + VARIANTS.length) % VARIANTS.length].key; load(); }
+bar.addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.step) return step(+b.dataset.step);
+  S[b.dataset.k] = b.dataset.v; load();
+});
+document.addEventListener('keydown', function (e) { if (e.key === '[') step(-1); else if (e.key === ']') step(1); });
+load();
+</script>
+</body>
+</html>
