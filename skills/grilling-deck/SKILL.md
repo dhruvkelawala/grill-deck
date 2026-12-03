@@ -31,10 +31,12 @@ Craft sharp cards:
   - Explain the category in a few words in `t` (for example `"one-way schema change"` or `"easy UI tweak"`).
 - **Visual mockups (`m`):** For UI or layout decisions where shape matters, pass one built-in mockup per option (`full`, `sheet`, `inline`, `list`, `grid`, `split`, `tabs`, `modal`).
 
-## 3. Handle chat follow-ups and attention signals
+## 3. Handle chat follow-ups, mid-round questions, and resumes
 
 - **Open-ended questions:** Decisions that need the user's own words or multi-select answers stay in chat, asked *after* the deck answers come back.
-- **Parked cards (`?`):** The user asked a clarifying question on that card. Answer it concisely in chat first, then carry the decision into the next round.
+- **Mid-round questions (`Ask agent now`):** When the user asks about a single card mid-round, answer their question concisely in chat, then immediately call `grill_round` again with the same `round` and the settled `answers` from the latest draft snapshot in model context (omitting the card whose question you just answered so the deck opens directly on it), and end your turn.
+- **Resuming a round (`Resume saved progress`):** When the user asks to reopen or resume a round (for example after switching threads), immediately call `grill_round` again with the same `round` and the `answers` from the latest draft snapshot in model context, then end your turn.
+- **Parked cards (`Park for end`):** When the round ends with parked questions, answer each concisely in chat first, then carry those cards into the next round.
 - **Notes:** Treat any user note on a card as a binding constraint or refinement on that choice.
 - **YOLO-ticked cards:** Cards batch-accepted in YOLO got lighter scrutiny than cards answered individually. If a later decision raises the stakes of a YOLO-accepted card, surface it again instead of treating it as deeply deliberated.
 

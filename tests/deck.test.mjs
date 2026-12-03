@@ -136,7 +136,7 @@ let msLog = await b.evaluate('window.log.map(m=>m.method)');
 ok('handshake and size report reach the host', msLog.includes('ui/initialize') && msLog.includes('ui/notifications/initialized') && msLog.includes('ui/notifications/size-changed'), msLog);
 ok('round arrived through tool-input', (await inFrame('document.querySelector(".hd .t").textContent')).startsWith('Capability dashboard v1'));
 ok('prior answers are restored, deck starts on the next card', (await inFrame('document.querySelector(".card[data-pos=\\"0\\"] .q").textContent')) === 'Who can open the dashboard?');
-await inFrame('(function(){var c=document.querySelector(".card[data-pos=\\"0\\"]"); c.querySelector(".askt").value="Who signs off?"; c.querySelector(".askt").dispatchEvent(new Event("input",{bubbles:true})); document.querySelector("[data-act=next]").click(); return 1;})()'); await b.sleep(600);
+await inFrame('(function(){var c=document.querySelector(".card[data-pos=\\"0\\"]"); c.querySelector(".askt").value="Who signs off?"; c.querySelector(".askt").dispatchEvent(new Event("input",{bubbles:true})); c.querySelector("[data-act=park]").click(); return 1;})()'); await b.sleep(600);
 let ctx = await ctxLog();
 ok('progress keeps the restored answer and the parked question', ctx.length === 1 && ctx[0].includes('"stack":{"c":1,"o":"Change one layer","note":"StyleX"}') && ctx[0].includes('"ask":"Who signs off?"'), ctx.map((x) => x.slice(-150)));
 ok('progress is worded as a draft to ignore after submission', /^Draft snapshot/.test(ctx[0]) && /Ignore it once the user has sent/.test(ctx[0]));
@@ -158,10 +158,30 @@ ok('the button reads Sent and is disabled', await inFrame('document.querySelecto
 
 await mkHost({ ago: 10 * 60 * 1000 });
 ok('an old round with no saved answers is not started silently', /sent about 10 minutes ago/.test(await inFrame('document.querySelector(".gate").textContent')) && (await inFrame('document.querySelectorAll(".card").length')) === 0);
+ok('the gate offers Resume saved progress in host mode', (await inFrame('document.querySelector("[data-act=resume]").textContent')) === 'Resume saved progress');
 await b.sleep(600);
 ok('the gate writes no progress', (await ctxLog()).length === 0);
+await b.evaluate('window.cfg.fail="error"');
+await inFrame('(document.querySelector("[data-act=resume]").click(),1)'); await b.sleep(400);
+ok('a declined resume re-enables the gate buttons', await inFrame('!document.querySelector("[data-act=resume]").disabled && !document.querySelector("[data-act=start]").disabled && /Not sent/.test(document.getElementById("hostline").textContent)'));
+await b.evaluate('window.cfg.fail=null');
+await inFrame('(document.querySelector("[data-act=resume]").click(),1)'); await b.sleep(400);
+const resumeMsgs = await b.evaluate('window.log.filter(m=>m.method==="ui/message").map(m=>m.params.content[0].text)');
+ok('Resume sends a reopen request to the agent', resumeMsgs.length === 2 && /Reopen grill round "capability-dashboard-v1".*saved draft progress/.test(resumeMsgs[1]) && (await inFrame('document.querySelector("[data-act=resume]").textContent')) === 'Requested');
 await inFrame('(document.querySelector("[data-act=start]").click(),1)'); await b.sleep(300);
 ok('Start from the beginning opens the deck', (await inFrame('document.querySelector(".card[data-pos=\\"0\\"] .q").textContent')) === 'Lock the frontend stack?');
+
+await mkHost({ answers: { stack: { c: 1, o: 'Change one layer', note: 'StyleX' } } });
+await inFrame('(function(){var c=document.querySelector(".card[data-pos=\\"0\\"]"); c.querySelector(".askt").value="Does Tailscale cover contractors?"; c.querySelector(".askt").dispatchEvent(new Event("input",{bubbles:true})); return 1;})()');
+ok('typing a question switches primary action to Ask agent now in host mode', (await inFrame('document.getElementById("goLab").textContent')) === 'Ask agent now');
+await b.evaluate('window.cfg.fail="error"');
+await inFrame('(document.querySelector("[data-act=ask-now]").click(),1)'); await b.sleep(400);
+ok('a declined mid-round question keeps the text and reports error', (await inFrame('document.querySelector(".card[data-pos=\\"0\\"] .askt").value')) === 'Does Tailscale cover contractors?' && /Question not sent/.test(await inFrame('document.getElementById("hostline").textContent')));
+await b.evaluate('window.cfg.fail=null');
+await inFrame('(document.querySelector("[data-act=next]").click(),1)'); await b.sleep(500);
+const askMsgs = await b.evaluate('window.log.filter(m=>m.method==="ui/message").map(m=>m.params.content[0].text)');
+const askCtx = await ctxLog();
+ok('Ask agent now flushes saved progress and immediately sends the question', askCtx.length >= 1 && askCtx[askCtx.length - 1].includes('"stack":') && askMsgs.length === 2 && /Question about grill round "capability-dashboard-v1".*card "access"/.test(askMsgs[1]) && /Does Tailscale cover contractors\?/.test(askMsgs[1]) && /omitting "access"/.test(askMsgs[1]));
 
 await mkHost({ ago: 10 * 60 * 1000, flat: true, answers: { stack: { c: 1, o: 'Change one layer' } } });
 ok('an old reopened round is gated too, even when the result arrives as flat text', /reopened about 10 minutes ago/.test(await inFrame('document.querySelector(".gate").textContent')) && (await inFrame('document.querySelector("[data-act=start]").textContent')) === 'Continue from the restored answers');

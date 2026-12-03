@@ -49,8 +49,9 @@ Start a new thread and invoke `/grilling-deck` (or ask your agent to grill a pla
 - **`Enter`** accepts the highlighted pick (the agent's recommendation is first).
 - **`1`–`4`** picks another option.
 - **`N`** attaches a note to the current card.
-- **`?`** parks the card with a clarifying question for the agent to answer in chat.
+- **`?`** asks the agent about the current card — press **`Enter`** (`Ask agent now`) to send the question to chat immediately (preserving your progress so the agent can answer and reopen the deck), or click **`Park for end`** to bundle questions with your final answers.
 - **`←`** goes back to the previous card. You can also flick/drag a card right to accept.
+- **Switching threads:** if your host unmounts the deck while you switch away, click **`Resume saved progress`** when you return to reopen the round where you left off.
 - **`YOLO`** opens a batch checklist of `safe` (cheap-to-change) cards only — tick what you agree with and hold to accept.
 - **`Send to agent`** posts all settled answers back to the thread as a single message.
 

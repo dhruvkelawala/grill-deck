@@ -224,6 +224,12 @@
   .brow small { display: block; color: var(--dim); font-size: 12px; margin-top: 2px; }
   .gate { margin-top: 14px; padding: 18px; border-radius: 16px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--tint); }
   .gate p { margin: 0 0 14px; color: var(--dim); }
+  .gatebtns { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .askbar { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin-top: 8px; }
+  .asksend { display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; border-radius: 999px; background: var(--k-ask); color: #0e0a1a; font-weight: 680; font-size: 13px; transition: transform .14s var(--ease-out), opacity .16s ease; }
+  .asksend:active { transform: scale(.96); }
+  .asksend:disabled { opacity: .4; cursor: default; }
+  .asksend .kc { background: rgba(14,10,26,.16); color: inherit; min-width: 20px; height: 20px; }
   .pip.skip { opacity: .16; background: var(--fg); }
   .yolo:not(.holdb) > span { cursor: pointer; }
   .sheet { position: relative; border-radius: 20px; padding: 22px; background: var(--paper); box-shadow: inset 0 1px 0 color-mix(in oklab, var(--fg) 9%, transparent), inset 0 0 0 1px var(--tint), 0 22px 44px -26px rgba(0,0,0,.55); animation: rise .3s var(--ease-out); }
@@ -341,7 +347,33 @@
   /* ---------- state ---------- */
   var R = null, cards = [], N = 0, ans = [], draft = {}, ms = [], hist = [], els = {}, parent = [];
   var cur = 0, view = 'none', filter = 'all', busy = false, drag = null, holdT = null;
-  var acc = 0, runStart = 0, cardStart = 0, tick = null, sentOnce = false, sentText = '', sending = false, stack = null;
+  var acc = 0, runStart = 0, cardStart = 0, tick = null, sentOnce = false, sentText = '', sending = false, stack = null, roundStamp = 0;
+
+  /* Best-effort browser storage for hosts whose iframe has a stable origin (silently skipped in opaque sandboxes). */
+  function storageKey(id, stamp) { return 'grill-deck:v1:' + id + ':' + stamp; }
+  function saveLocal() {
+    if (!hostOn || !R || !roundStamp) return;
+    try {
+      var a = Object.create(null);
+      cards.forEach(function (c, i) {
+        var x = ans[i]; if (!x.done || state(i) !== 'on') return;
+        var e = { c: x.c, o: c.o[x.c][0], how: x.how };
+        if (x.note.trim()) e.note = one(x.note, 600);
+        if (x.ask.trim()) e.ask = one(x.ask, 600);
+        a[c.id] = e;
+      });
+      localStorage.setItem(storageKey(R.id, roundStamp), JSON.stringify({ answers: a, sentOnce: sentOnce, sentText: sentText }));
+    } catch (err) {}
+  }
+  function loadLocal(v, stamp) {
+    if (!hostOn || !stamp) return null;
+    try {
+      var raw = localStorage.getItem(storageKey(v.id, stamp));
+      if (!raw) return null;
+      var data = JSON.parse(raw);
+      return data && typeof data === 'object' ? data : null;
+    } catch (err) { return null; }
+  }
 
   function show(i) { return draft[i] || ans[i]; }
   function touch(i) { if (!draft[i]) draft[i] = { c: ans[i].c, note: ans[i].note, ask: ans[i].ask }; return draft[i]; }
@@ -374,15 +406,23 @@
     view = 'none'; said = true;
     root.innerHTML = '<div class="hd"><div class="t">Grill deck<small>This round cannot be shown</small></div></div><div class="notice">' + lines.map(esc).join('<br>') + '</div>';
   }
-  function boot(v, prior) {
+  function boot(v, prior, localState) {
     pause(); R = v; cards = v.cards; N = cards.length; draft = {}; hist = []; els = {}; filter = 'all'; busy = false; drag = null; acc = 0; sentOnce = false; sentText = ''; sending = false;
     parent = cards.map(function () { return false; }); cards.forEach(function (c) { if (c.when) parent[c.when.i] = true; });
     ans = cards.map(function () { return { c: 0, note: '', ask: '', done: false, how: '' }; }); ms = cards.map(function () { return 0; });
-    if (prior && typeof prior === 'object') cards.forEach(function (c, i) {
-      var p = has(prior, c.id) ? prior[c.id] : null;
-      /* A saved answer comes back only if it still names the same option. It is reported as restored, not as read here. */
-      if (p && typeof p === 'object' && Number.isInteger(p.c) && p.c >= 0 && p.c < c.o.length && (p.o === undefined || p.o === c.o[p.c][0])) ans[i] = { c: p.c, note: one(p.note, 600), ask: one(p.ask, 600), done: true, how: 'restored' };
-    });
+    var restore = function (src, defaultHow) {
+      if (!src || typeof src !== 'object') return;
+      cards.forEach(function (c, i) {
+        var p = has(src, c.id) ? src[c.id] : null;
+        /* A saved answer comes back only if it still names the same option. It is reported as restored, not as read here. */
+        if (p && typeof p === 'object' && Number.isInteger(p.c) && p.c >= 0 && p.c < c.o.length && (p.o === undefined || p.o === c.o[p.c][0])) {
+          ans[i] = { c: p.c, note: one(p.note, 600), ask: one(p.ask, 600), done: true, how: p.how === 'read' || p.how === 'bulk' ? p.how : defaultHow };
+        }
+      });
+    };
+    restore(prior, 'restored');
+    if (localState && localState.answers) restore(localState.answers, 'restored');
+    if (localState && localState.sentOnce) { sentOnce = true; sentText = typeof localState.sentText === 'string' ? localState.sentText : ''; }
     var segBtns = FILTERS.map(function (f) { return '<button class="k-' + f + '" data-filter="' + f + '"><i></i>' + KIND[f] + ' <b data-n="' + f + '"></b></button>'; }).join('');
     var segHl = FILTERS.map(function (f) { return '<span class="k-' + f + '"><i></i>' + KIND[f] + ' <b data-n="' + f + '"></b></span>'; }).join('');
     root.className = 'gd noanim';
@@ -439,7 +479,15 @@
     root.style.setProperty('--glow', view === 'done' ? 'var(--k-safe)' : view === 'bulk' ? 'var(--k-safe)' : 'var(--k-' + cards[cur].k + ')');
     goLabel();
   }
-  function goLabel() { var q = els[cur] && $('.askt', els[cur]); $('#goLab').textContent = q && q.value.trim() ? 'Park and ask' : 'Accept'; }
+  function goLabel() {
+    var el = els[cur], q = el && $('.askt', el), hasAsk = !!(q && q.value.trim());
+    $('#goLab').textContent = hasAsk ? (hostOn ? 'Ask agent now' : 'Park for end') : 'Accept';
+    if (el) {
+      var pb = $('[data-act="park"]', el), ab = $('[data-act="ask-now"]', el);
+      if (pb) pb.disabled = !hasAsk || sending;
+      if (ab) ab.disabled = !hasAsk || sending;
+    }
+  }
 
   /* ---------- cards ---------- */
   function buildCard(i) {
@@ -457,7 +505,10 @@
       '<div class="q">' + esc(c.q) + '</div><p class="w">' + esc(c.w) + '</p>' +
       '<div class="opts' + (m ? ' m' : '') + '">' + opts + '</div>' +
       '<div class="rev' + (a.note ? ' on"' : '" inert') + '><div><textarea class="notet" maxlength="600" placeholder="A note on the option you picked. For a different answer altogether, use Ask and say what you want."></textarea></div></div>' +
-      '<div class="rev ask' + (a.ask ? ' on"' : '" inert') + '><div><textarea class="askt" maxlength="600" placeholder="Ask the agent about this card. It is parked and your question goes with the answers."></textarea></div></div>';
+      '<div class="rev ask' + (a.ask ? ' on"' : '" inert') + '><div><textarea class="askt" maxlength="600" placeholder="Ask the agent about this card…"></textarea>' +
+      '<div class="askbar"><button class="gb" data-act="park"' + (a.ask.trim() ? '' : ' disabled') + '><span>Park for end</span></button>' +
+      (hostOn ? '<button class="asksend" data-act="ask-now"' + (a.ask.trim() ? '' : ' disabled') + '><span>Ask agent now</span><span class="kc">↵</span></button>' : '') +
+      '</div></div></div>';
     $('.notet', el).value = a.note; $('.askt', el).value = a.ask;
     return el;
   }
@@ -509,7 +560,7 @@
     if (busy || view !== 'deck') return;
     save(); tickCard(); cancelDrag();
     var i = cur; commit(i, 'read'); if (hist[hist.length - 1] !== i) hist.push(i);
-    exit(i, parked(ans[i]) ? 'up' : 'right'); advance(); push();
+    exit(i, parked(ans[i]) ? 'up' : 'right'); advance(); saveLocal(); push();
   }
   function go(i, enter, isBack) {
     if (busy || sending || state(i) !== 'on') return;
@@ -525,7 +576,18 @@
     $$('.opt', els[cur]).forEach(function (o, j) { o.classList.toggle('sel', j === k); });
     chrome();
   }
-  function reveal(cls) { if (view !== 'deck') return; var t = $(cls, els[cur]), r = t.closest('.rev'); r.classList.add('on'); r.inert = false; t.focus({ preventScroll: true }); }
+  function reveal(cls) {
+    if (view !== 'deck') return;
+    var t = $(cls, els[cur]), r = t.closest('.rev');
+    if (r.classList.contains('on') && !t.value.trim()) { r.classList.remove('on'); r.inert = true; root.focus({ preventScroll: true }); return; }
+    r.classList.add('on'); r.inert = false; t.focus({ preventScroll: true });
+  }
+  function submitCurrent() {
+    if (busy || sending || view !== 'deck') return;
+    var q = els[cur] && $('.askt', els[cur]);
+    if (hostOn && q && q.value.trim()) return askNow();
+    accept();
+  }
 
   /* ---------- YOLO: a list the developer reads and confirms; only untouched "Wave through" cards ---------- */
   function openBulk() {
@@ -561,7 +623,7 @@
   function confirmBulk() {
     if (view !== 'bulk') return;
     $$('[data-bulk]:checked').forEach(function (x) { var i = +x.dataset.bulk; if (!ans[i].done && state(i) === 'on' && cards[i].k === 'safe' && !draft[i] && !parent[i]) commit(i, 'bulk'); });
-    closeBulk(); push();
+    closeBulk(); saveLocal(); push();
   }
 
   /* ---------- summary and the text that goes back ---------- */
@@ -668,10 +730,13 @@
     var act = t.dataset.act;
     if (sending && act !== 'copy') return;
     if (act === 'start') return startGate();
+    if (act === 'resume') return resumeGate(t);
     if (t.dataset.opt !== undefined) { if (t.closest('.card') !== els[cur]) return; choose(+t.dataset.opt); }
     else if (t.dataset.filter) { if (view !== 'deck') return; leave(); filter = t.dataset.filter; var l = open(); if (l.length && (!inF(cur) || ans[cur].done)) cur = l[0]; cardStart = Date.now(); sync(); chrome(); }
     else if (t.dataset.go !== undefined) go(+t.dataset.go, +t.dataset.go < cur || view === 'done' ? 'left' : '');
-    else if (act === 'next') accept();
+    else if (act === 'next') submitCurrent();
+    else if (act === 'park') accept();
+    else if (act === 'ask-now') return askNow();
     else if (act === 'back') back();
     else if (act === 'note') return reveal('.notet');
     else if (act === 'ask') return reveal('.askt');
@@ -693,12 +758,12 @@
     var t = e.target, ta = t && t.tagName === 'TEXTAREA';
     if (ta) {
       if (e.key === 'Escape') { t.blur(); root.focus({ preventScroll: true }); e.preventDefault(); }
-      else if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!e.repeat) accept(); }
+      else if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!e.repeat) submitCurrent(); }
       return;
     }
     /* A focused control keeps its own Enter and Space. */
     if (t && t.closest && t.closest('button, input, a, label') && (e.key === 'Enter' || e.key === ' ')) return;
-    if (e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); if (!e.repeat) accept(); return; }
+    if (e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); if (!e.repeat) submitCurrent(); return; }
     if (e.repeat) return;
     if (e.key === 'ArrowLeft' || e.key === 'Backspace') { e.preventDefault(); back(); }
     else if (/^[1-9]$/.test(e.key)) { e.preventDefault(); choose(+e.key - 1); }
@@ -748,19 +813,45 @@
     if (lastResult && lastResult.isError) return problem([REFUSED]);
     var v = validate(w.args.round); if (!v.ok) return problem(v.problems);
     var prior = w.args.answers && typeof w.args.answers === 'object' && Object.keys(w.args.answers).length ? w.args.answers : null;
-    var age = shownAt(lastResult) ? Date.now() - shownAt(lastResult) : 0;
-    if (age > 90000) {
-      var mins = Math.max(2, Math.round(age / 60000));
+    roundStamp = shownAt(lastResult);
+    var localState = loadLocal(v, roundStamp);
+    if (localState && localState.answers && Object.keys(localState.answers).length) return boot(v, prior, localState);
+    var age = roundStamp ? Date.now() - roundStamp : 0;
+    if (age > 20000) {
+      var mins = Math.round(age / 60000);
+      var when = mins < 1 ? 'a moment ago' : 'about ' + mins + ' minute' + (mins === 1 ? '' : 's') + ' ago';
       gated = { v: v, prior: prior }; view = 'none'; said = true;
+      var startLabel = prior ? 'Continue from the restored answers' : 'Start from the beginning';
       root.innerHTML = '<div class="hd"><div class="t">' + esc(v.title) + '<small>' + v.cards.length + ' cards</small></div></div><div class="gate"><p>' +
-        (prior ? 'This round was reopened about ' + mins + ' minutes ago. If you answered more of it here since then, ask the agent to reopen it again and those answers come back. Continuing here replaces them.'
-               : 'This round was sent about ' + mins + ' minutes ago. If you already answered part of it here, ask the agent to reopen the round and your answers come back. Starting over replaces them.') + '</p>' +
-        '<button class="go" data-act="start" style="padding-right:20px">' + (prior ? 'Continue from the restored answers' : 'Start from the beginning') + '</button></div>';
+        (prior ? 'This round was reopened ' + when + '. If you answered more cards before switching away, resume to restore them; continuing here replaces unsent answers.'
+               : 'This round was sent ' + when + '. If you already answered some cards before switching away, resume to bring them back; starting over resets unsent answers.') + '</p>' +
+        '<div class="gatebtns">' +
+        (hostOn ? '<button class="go" data-act="resume" style="padding-right:20px">Resume saved progress</button><button class="gb" data-act="start">' + startLabel + '</button>'
+                : '<button class="go" data-act="start" style="padding-right:20px">' + startLabel + '</button>') +
+        '</div></div><div class="hostline" id="hostline"></div>';
       return;
     }
     boot(v, prior);
   }
   function startGate() { var g = gated; gated = null; if (g) boot(g.v, g.prior); }
+  function resumeGate(btn) {
+    if (!gated || !hostOn || sending) return;
+    var g = gated; sending = true; btn.disabled = true;
+    var sb = $('[data-act="start"]'); if (sb) sb.disabled = true;
+    hostNote('Waiting for you to confirm…');
+    var msg = 'Reopen grill round "' + g.v.id + '" (' + g.v.title + ') with my saved draft progress so I can continue where I left off.';
+    request('ui/message', { role: 'user', content: [{ type: 'text', text: msg }] }, 0)
+      .then(function (res) {
+        if (res && res.isError) throw new Error('the host did not accept it');
+        btn.textContent = 'Requested';
+        hostNote('Asked the agent to reopen this round with your saved progress.');
+      })
+      .catch(function (err) {
+        btn.disabled = false;
+        hostNote('Not sent (' + err.message + '). Try again, or start from the beginning.');
+      })
+      .then(function () { sending = false; if (sb) sb.disabled = false; });
+  }
   if (hostWin) window.addEventListener('message', function (ev) {
     if (ev.source !== hostWin) return; var m = ev.data; if (!m || m.jsonrpc !== '2.0') return;
     if (m.method === undefined) { var p = pending[m.id]; if (!p) return; delete pending[m.id]; clearTimeout(p.tm); if (m.error) p.rej(new Error(m.error.message || 'request failed')); else p.res(m.result); return; }
@@ -808,6 +899,40 @@
     if (!hostOn || !hostCaps.updateModelContext || view === 'none' || sending) return;
     dirty = true; writeCtx(function () { if (!dirty) return undefined; dirty = false; return progress(); });
   }
+  /* Ask the agent about the current card right away without losing progress on already-answered cards. */
+  function askNow() {
+    if (!hostOn || sending || view !== 'deck') return;
+    save();
+    var c = cards[cur], v = show(cur), q = one(v.ask, 600);
+    if (!q) return;
+    if (ans.some(function (x) { return x.done; })) push();
+    sending = true; root.classList.add('is-sending'); goLabel();
+    var nextBtn = $('[data-act="next"]'); if (nextBtn) nextBtn.disabled = true;
+    var lines = [
+      'Question about grill round "' + R.id + '" (' + R.title + '), card "' + c.id + '": ' + c.q,
+      'Agent pick: option 1, ' + c.o[0][0]
+    ];
+    if (changed(v)) lines.push('My leaning: ' + pickText(c, v));
+    lines.push('Question: ' + q);
+    lines.push('');
+    lines.push('Please answer this briefly in chat, then reopen round "' + R.id + '" with my saved draft progress (omitting "' + c.id + '" so I can answer it next).');
+    hostNote('Waiting for you to confirm your question…');
+    flush().then(function () { return request('ui/message', { role: 'user', content: [{ type: 'text', text: lines.join('\n') }] }, 0); })
+      .then(function (res) {
+        if (res && res.isError) throw new Error('the host did not accept it');
+        var ab = els[cur] && $('[data-act="ask-now"] span', els[cur]);
+        if (ab) ab.textContent = 'Sent';
+        hostNote('Question sent to the agent. Continue in the reopened deck after it replies.');
+      })
+      .catch(function (err) {
+        hostNote('Question not sent (' + err.message + '). Try again, or click Park for end to send it with your answers.');
+      })
+      .then(function () {
+        sending = false; root.classList.remove('is-sending');
+        if (nextBtn) nextBtn.disabled = false;
+        goLabel();
+      });
+  }
   /* One message, confirmed by the developer in the host. Nothing can be edited while it is pending, and the saved
      draft is cleared only after the host says the message went. */
   function send(btn) {
@@ -818,7 +943,7 @@
     flush().then(function () { return request('ui/message', { role: 'user', content: [{ type: 'text', text: text }] }, 0); })
       .then(function (res) {
         if (res && res.isError) throw new Error('the host did not accept it');
-        sentOnce = true; sentText = answersText(); btn.textContent = 'Sent'; hostNote('Sent to the agent.');
+        sentOnce = true; sentText = answersText(); saveLocal(); btn.textContent = 'Sent'; hostNote('Sent to the agent.');
         dirty = false; return writeCtx(function () { return ''; });
       }, function (err) { throw err; })
       .catch(function (err) { btn.disabled = false; hostNote('Not sent (' + err.message + '). Your answers are still here: try again, or use Copy and paste them into the chat.'); })
